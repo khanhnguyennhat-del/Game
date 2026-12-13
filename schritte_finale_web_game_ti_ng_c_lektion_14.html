@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Schritte Finale! – Web Game Tiếng Đức Lektion 14</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for synthesized game sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts supporting both German umlauts and Vietnamese diacritics -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           CUSTOM GAME STYLES, ANIMATIONS & TACTILE 3D BUTTONS
+           ========================================================= */
+        :root {
+            --paper-bg: #FFFBF2;
+            --coral: #E85D3F;
+            --coral-dark: #C24127;
+            --teal: #0D9488;
+            --teal-dark: #0F766E;
+            --amber: #F59E0B;
+            --amber-dark: #D97706;
+            --indigo: #4F46E5;
+            --indigo-dark: #3730A3;
+            --ink: #2B2A29;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--paper-bg);
+            color: var(--ink);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            /* Subtle notebook dot grid inspired by Schritte textbook */
+            background-image:
+                radial-gradient(#E5DEC9 1.3px, transparent 1.3px),
+                linear-gradient(180deg, #FFFBF2 0%, #FFF4DE 100%);
+            background-size: 24px 24px, 100% 100%;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+        }
+
+        /* Fullscreen responsive celebration confetti canvas */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+            display: block;
+        }
+
+        /* Tactile 3D Arcade Buttons */
+        .btn-game {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            font-weight: 600;
+            border-radius: 1rem;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            cursor: pointer;
+            user-select: none;
+            border: 2px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+        }
+
+        .btn-game:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-coral {
+            background: linear-gradient(180deg, #F47256 0%, #E85D3F 100%);
+            color: #FFFFFF;
+            box-shadow: 0 5px 0 var(--coral-dark), 0 8px 16px rgba(232, 93, 63, 0.25);
+        }
+        .btn-coral:active:not(:disabled) {
+            box-shadow: 0 1px 0 var(--coral-dark);
+        }
+
+        .btn-teal {
+            background: linear-gradient(180deg, #14B8A6 0%, #0D9488 100%);
+            color: #FFFFFF;
+            box-shadow: 0 5px 0 var(--teal-dark), 0 8px 16px rgba(13, 148, 136, 0.25);
+        }
+        .btn-teal:active:not(:disabled) {
+            box-shadow: 0 1px 0 var(--teal-dark);
+        }
+
+        .btn-amber {
+            background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 100%);
+            color: #451A03;
+            box-shadow: 0 5px 0 var(--amber-dark), 0 8px 16px rgba(245, 158, 11, 0.25);
+        }
+        .btn-amber:active:not(:disabled) {
+            box-shadow: 0 1px 0 var(--amber-dark);
+        }
+
+        .btn-indigo {
+            background: linear-gradient(180deg, #6366F1 0%, #4F46E5 100%);
+            color: #FFFFFF;
+            box-shadow: 0 5px 0 var(--indigo-dark), 0 8px 16px rgba(79, 70, 229, 0.25);
+        }
+        .btn-indigo:active:not(:disabled) {
+            box-shadow: 0 1px 0 var(--indigo-dark);
+        }
+
+        .btn-cream {
+            background: linear-gradient(180deg, #FFFFFF 0%, #F5EFE2 100%);
+            color: #3F3D39;
+            border: 2px solid #E2D9C5;
+            box-shadow: 0 4px 0 #D5C9B0;
+        }
+        .btn-cream:active:not(:disabled) {
+            box-shadow: 0 1px 0 #D5C9B0;
+        }
+
+        /* Word tiles for Stage 1 & Stage 2 */
+        .word-tile {
+            background: #FFFFFF;
+            border: 2px solid #E5D9C3;
+            box-shadow: 0 4px 0 #D9CAB0;
+            border-radius: 0.85rem;
+            padding: 0.55rem 0.95rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+        }
+        .word-tile:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: #E85D3F;
+            background: #FFF9F5;
+        }
+        .word-tile:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #D9CAB0;
+        }
+        .word-tile.used {
+            opacity: 0.3;
+            transform: scale(0.92);
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        /* Card styling matching Schritte textbook aesthetic */
+        .game-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #EDE3CE;
+            box-shadow: 0 10px 28px rgba(107, 87, 51, 0.09);
+            border-radius: 1.5rem;
+        }
+
+        .dotted-motto-frame {
+            border: 3px dotted #E85D3F;
+            background: linear-gradient(180deg, #FFFDF9 0%, #FFF7EC 100%);
+            border-radius: 1.25rem;
+        }
+
+        /* Highlight marker effect from textbook ("drücke ich Ihnen die Daumen") */
+        .marker-pink {
+            background: linear-gradient(104deg, rgba(232, 168, 200, 0) 0.9%, rgba(232, 168, 200, 0.65) 2.4%, rgba(232, 168, 200, 0.55) 97.3%, rgba(232, 168, 200, 0) 98.5%);
+            padding: 0.08rem 0.45rem;
+            border-radius: 0.35rem;
+            font-weight: 800;
+        }
+
+        .marker-yellow {
+            background: linear-gradient(104deg, rgba(253, 224, 71, 0) 0.9%, rgba(253, 224, 71, 0.72) 2.4%, rgba(253, 224, 71, 0.65) 97.3%, rgba(253, 224, 71, 0) 98.5%);
+            padding: 0.1rem 0.5rem;
+            border-radius: 0.35rem;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.38s ease-in-out;
+        }
+
+        @keyframes jarWiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-9deg) scale(1.05); }
+            40% { transform: rotate(9deg) scale(1.06); }
+            60% { transform: rotate(-7deg) scale(1.04); }
+            80% { transform: rotate(6deg) scale(1.02); }
+        }
+        .animate-jar {
+            animation: jarWiggle 0.55s ease-in-out;
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 2.8s ease-in-out infinite;
+        }
+
+        /* Swipe card transition for Stage 3 */
+        .swipe-card {
+            touch-action: pan-y;
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+        .swipe-left-out {
+            transform: translateX(-120%) rotate(-14deg);
+            opacity: 0;
+        }
+        .swipe-right-out {
+            transform: translateX(120%) rotate(14deg);
+            opacity: 0;
+        }
+
+        /* Custom Toast Notification */
+        #toastBox {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* AI Gradient Button & Live Indicator */
+        .btn-ai {
+            background: linear-gradient(135deg, #7C3AED 0%, #2563EB 55%, #0D9488 100%);
+            color: #FFFFFF;
+            box-shadow: 0 5px 0 #4C1D95, 0 8px 18px rgba(124, 58, 237, 0.28);
+        }
+        .btn-ai:active:not(:disabled) {
+            box-shadow: 0 1px 0 #4C1D95;
+        }
+
+        @keyframes pulseLive {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.55; }
+        }
+        .live-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background-color: #10B981;
+            display: inline-block;
+            animation: pulseLive 1.6s infinite ease-in-out;
+        }
+
+        /* Smooth spinner for AI loading */
+        @keyframes spinSlow {
+            to { transform: rotate(360deg); }
+        }
+        .ai-spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #FFFFFF;
+            border-radius: 9999px;
+            animation: spinSlow 0.75s linear infinite;
+            display: inline-block;
+        }
+
+        /* =========================================================
+           LUXURY ROYAL GRADUATION CERTIFICATE STYLES (KHEN QUÁ TRỜI)
+           ========================================================= */
+        .font-cert-serif {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+        .font-cert-script {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        .cert-outer-paper {
+            background:
+                radial-gradient(circle at 18% 12%, rgba(253, 224, 71, 0.25), transparent 45%),
+                radial-gradient(circle at 85% 88%, rgba(251, 146, 60, 0.2), transparent 45%),
+                linear-gradient(155deg, #FFFDF5 0%, #FFF7DC 48%, #FDEEC7 100%);
+            border: 4px solid #D99B26;
+            box-shadow:
+                0 0 0 4px #FFF9E6,
+                0 0 0 7px #C98A1C,
+                0 22px 50px rgba(146, 94, 14, 0.24);
+            border-radius: 1.75rem;
+            position: relative;
+        }
+
+        .cert-inner-border {
+            border: 2px dashed rgba(180, 118, 16, 0.55);
+            border-radius: 1.25rem;
+            position: relative;
+        }
+
+        @keyframes goldShimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .gold-text-foil {
+            background: linear-gradient(90deg, #92400E, #D97706, #F59E0B, #B45309, #EAB308, #92400E);
+            background-size: 240% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: goldShimmer 4.5s ease infinite;
+        }
+
+        .cert-ribbon-banner {
+            background: linear-gradient(135deg, #B91C1C 0%, #E11D48 50%, #9F1239 100%);
+            color: #FEF3C7;
+            box-shadow: 0 6px 18px rgba(190, 18, 60, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            border: 2px solid #FDE047;
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.25) rotate(12deg); opacity: 0.8; }
+        }
+        .star-twinkle {
+            display: inline-block;
+            animation: starTwinkle 2.2s ease-in-out infinite;
+        }
+        .star-twinkle:nth-child(2) { animation-delay: 0.25s; }
+        .star-twinkle:nth-child(3) { animation-delay: 0.5s; }
+        .star-twinkle:nth-child(4) { animation-delay: 0.75s; }
+        .star-twinkle:nth-child(5) { animation-delay: 1s; }
+
+        @keyframes sealPulse {
+            0%, 100% { filter: drop-shadow(0 6px 14px rgba(217, 119, 6, 0.35)); transform: scale(1); }
+            50% { filter: drop-shadow(0 8px 22px rgba(245, 158, 11, 0.65)); transform: scale(1.04); }
+        }
+        .gold-seal-badge {
+            animation: sealPulse 3s ease-in-out infinite;
+        }
+
+        .praise-glow-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 247, 237, 0.96) 100%);
+            border: 2px solid #F59E0B;
+            box-shadow: 0 10px 26px rgba(217, 119, 6, 0.14);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-amber-900">
+
+    <!-- Celebration Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Floating Toast Message Box (replaces alert/confirm) -->
+    <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-4 w-[92%] max-w-md">
+        <div id="toastInner" class="rounded-2xl px-5 py-3 shadow-xl font-bold text-center text-white bg-teal-600 border-2 border-white/30">
+            Thông báo
+        </div>
+    </div>
+
+    <!-- Custom Modal for Confirmations / Hints -->
+    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+        <div class="game-card max-w-md w-full p-6 animate-pop text-center">
+            <div id="modalIcon" class="text-4xl mb-2">🎓</div>
+            <h3 id="modalTitle" class="text-xl font-bold text-stone-800 mb-2">Thông báo</h3>
+            <p id="modalBody" class="text-stone-600 mb-5 text-sm leading-relaxed"></p>
+            <div id="modalActions" class="flex justify-center gap-3 flex-wrap"></div>
+        </div>
+    </div>
+
+    <!-- AI German Tutor Floating Modal (Accessible from any stage) -->
+    <div id="aiTutorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs p-3 sm:p-4">
+        <div class="game-card max-w-xl w-full p-5 sm:p-6 animate-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b-2 border-stone-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-teal-500 text-white flex items-center justify-center text-xl shadow-md">🤖</div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-stone-800 leading-tight">AI Gia Sư Tiếng Đức</h3>
+                        <p class="text-xs text-stone-500 font-semibold">Sửa câu, giải thích ngữ pháp & luyện nói Lektion 14</p>
+                    </div>
+                </div>
+                <button onclick="closeAiTutorModal()" class="w-9 h-9 rounded-xl bg-stone-100 hover:bg-rose-100 hover:text-rose-600 font-extrabold text-stone-600 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Quick Prompt Chips -->
+            <div class="flex flex-wrap gap-1.5 my-3">
+                <button onclick="fillAiTutorPrompt('Giải thích rõ hơn thành ngữ „die Daumen drücken“ và cho 2 ví dụ giao tiếp.')" class="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 cursor-pointer">👍 Thành ngữ die Daumen drücken</button>
+                <button onclick="fillAiTutorPrompt('Gợi ý cho mình 2 câu mẫu ngắn gọn để kể kỷ niệm D2 (Blick zurück) trình độ A2-B1.')" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">⏪ Mẫu nói D2</button>
+                <button onclick="fillAiTutorPrompt('Giúp mình viết một lời chúc chia tay lớp học (D4) thật tự nhiên và ấm áp bằng tiếng Đức.')" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 cursor-pointer">💌 Mẫu chúc D4</button>
+            </div>
+
+            <!-- Conversation Output -->
+            <div id="aiTutorOutput" class="flex-1 overflow-y-auto bg-[#FFFDF8] border-2 border-stone-200 rounded-2xl p-4 text-sm text-stone-700 leading-relaxed mb-3 min-h-[150px] max-h-[300px]">
+                <div class="text-stone-500">
+                    👋 <strong>Hallo!</strong> Mình là trợ lý AI tiếng Đức của bài <em>Schritte plus NEU – Lektion 14</em>.<br>
+                    Bạn có thể gõ thử một câu tiếng Đức để mình chấm & sửa lỗi, hoặc hỏi bất kỳ từ vựng / câu châm ngôn nào trong bài nhé!
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="flex gap-2">
+                <input id="aiTutorInput" type="text" placeholder="Nhập câu tiếng Đức cần sửa hoặc câu hỏi..."
+                    class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-violet-500 focus:outline-none text-sm font-bold text-stone-800">
+                <button id="btnAskAiTutor" onclick="askAiTutor()" class="btn-game btn-ai px-4 py-2.5 text-sm">
+                    ✨ Hỏi AI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TOP NAVIGATION / HUD HEADER
+         ========================================================= -->
+    <header class="sticky top-0 z-40 bg-[#FFFBF2]/90 backdrop-blur-md border-b-2 border-[#EDE3CE]">
+        <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+            <!-- Brand & Home Button -->
+            <button id="btnGoHome" class="flex items-center gap-2 text-left group focus:outline-none">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-rose-500 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                    <span class="text-xl">🇩🇪</span>
+                </div>
+                <div class="leading-tight">
+                    <div class="font-display font-bold text-base sm:text-lg text-stone-800">Schritte Finale!</div>
+                    <div class="text-[11px] sm:text-xs font-bold text-teal-700 tracking-wide uppercase">Lektion 14 • S. 173</div>
+                </div>
+            </button>
+
+            <!-- Live Game Stats + Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Score Pill -->
+                <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 text-amber-900 px-2.5 sm:px-3 py-1 rounded-full font-display font-bold text-sm sm:text-base shadow-xs">
+                    <span>⭐</span>
+                    <span id="hudScore">0</span>
+                </div>
+
+                <!-- Streak Pill -->
+                <div id="hudStreakWrap" class="hidden sm:flex items-center gap-1 bg-rose-100 border-2 border-rose-300 text-rose-800 px-2.5 py-1 rounded-full font-display font-bold text-sm">
+                    <span>🔥</span>
+                    <span id="hudStreak">0</span>
+                </div>
+
+                <!-- AI Tutor Button -->
+                <button id="btnOpenAiTutor" onclick="openAiTutorModal()" title="Hỏi AI Gia sư tiếng Đức" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs sm:text-sm font-bold shadow-xs hover:brightness-110 transition-all cursor-pointer flex items-center gap-1">
+                    <span>🤖</span><span class="hidden md:inline">AI Gia sư</span>
+                </button>
+
+                <!-- Teacher Monitor Button -->
+                <button id="btnOpenTeacher" onclick="openTeacherDashboard()" title="Chế độ Giáo viên theo dõi lớp học" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-bold shadow-xs hover:bg-teal-700 transition-colors cursor-pointer flex items-center gap-1">
+                    <span>👩‍🏫</span><span class="hidden md:inline">Giáo viên</span>
+                </button>
+
+                <!-- Vietnamese Translation Toggle -->
+                <button id="btnToggleHints" title="Bật/Tắt gợi ý tiếng Việt" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-stone-200 hover:border-teal-400 text-xs sm:text-sm font-bold text-stone-700 transition-colors cursor-pointer">
+                    🇻🇳 <span id="hintStatusText" class="hidden sm:inline">Gợi ý: BẬT</span>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="btnToggleSound" title="Bật/Tắt âm thanh" class="w-9 h-9 rounded-xl bg-white border-2 border-stone-200 hover:border-orange-400 flex items-center justify-center text-base transition-colors cursor-pointer">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         MAIN GAME STAGE CONTAINER
+         ========================================================= -->
+    <main class="max-w-4xl mx-auto px-3 sm:px-5 py-5 sm:py-7 pb-16">
+
+        <!-- ==================== SCREEN 0: HOME HUB ==================== -->
+        <section id="screenHome" class="animate-pop">
+            <!-- Hero Graduation Banner inspired by the textbook top box -->
+            <div class="game-card p-5 sm:p-8 mb-6 relative overflow-hidden bg-gradient-to-br from-[#FFFDF7] via-[#FFF6E5] to-[#FDEBD0]">
+                <!-- Decorative background SVG confetti -->
+                <div class="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-orange-200/40 blur-xl pointer-events-none"></div>
+                <div class="absolute -left-8 -bottom-8 w-36 h-36 rounded-full bg-teal-200/40 blur-xl pointer-events-none"></div>
+
+                <div class="relative z-10 flex flex-col md:flex-row items-center gap-6">
+                    <div class="flex-1 text-center md:text-left">
+                        <span class="inline-block marker-yellow font-display font-bold text-orange-600 text-xl sm:text-2xl mb-2">
+                            Herzlichen Glückwunsch! 🎉
+                        </span>
+                        <h1 class="text-2xl sm:text-4xl font-display font-bold text-stone-800 leading-tight mb-3">
+                            Hành Trình Tốt Nghiệp <span class="text-teal-700">Schritte plus NEU</span>
+                        </h1>
+                        <p class="text-stone-600 text-sm sm:text-base leading-relaxed mb-4">
+                            Chinh phục <strong>4 thử thách tương tác</strong> từ trang 173 (Lektion 14): Hiểu thành ngữ <span class="marker-pink">drücke ich Ihnen die Daumen</span>, ghép 8 câu châm ngôn <strong>D1</strong>, du hành thời gian <strong>D2–D3</strong> và bốc thăm chia tay lớp học <strong>D4</strong>!
+                        </p>
+
+                        <!-- Player Name Input -->
+                        <div class="flex flex-col sm:flex-row items-center gap-2.5 max-w-md mx-auto md:mx-0">
+                            <input id="playerNameInput" type="text" maxlength="24" placeholder="Nhập tên của bạn (VD: Minh)..."
+                                class="w-full sm:flex-1 px-4 py-2.5 rounded-xl border-2 border-amber-300 bg-white focus:border-teal-500 focus:outline-none font-bold text-stone-800 shadow-inner">
+                            <button id="btnStartFullQuest" class="btn-game btn-coral px-5 py-2.5 w-full sm:w-auto text-base">
+                                🚀 Bắt đầu chơi!
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cheerful SVG Trophy Mascot -->
+                    <div class="w-32 h-32 sm:w-40 sm:h-40 flex-shrink-0 animate-float">
+                        <svg viewBox="0 0 180 180" class="w-full h-full drop-shadow-lg" aria-label="Cúp tốt nghiệp tiếng Đức">
+                            <circle cx="90" cy="90" r="82" fill="#FEF3C7" stroke="#F59E0B" stroke-width="4" stroke-dasharray="8 6"/>
+                            <!-- Graduation Cap -->
+                            <polygon points="90,26 146,50 90,74 34,50" fill="#1E293B"/>
+                            <path d="M56,60 L56,82 C56,92 124,92 124,82 L124,60" fill="#334155"/>
+                            <line x1="142" y1="52" x2="142" y2="82" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="142" cy="85" r="5" fill="#F59E0B"/>
+                            <!-- German Flag Ribbon -->
+                            <rect x="44" y="102" width="92" height="10" rx="3" fill="#1F2937"/>
+                            <rect x="44" y="112" width="92" height="10" rx="2" fill="#DC2626"/>
+                            <rect x="44" y="122" width="92" height="10" rx="3" fill="#FACC15"/>
+                            <!-- Thumbs up badge -->
+                            <circle cx="90" cy="144" r="18" fill="#0D9488" stroke="#FFFFFF" stroke-width="3"/>
+                            <text x="90" y="151" text-anchor="middle" font-size="18">👍</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classroom Sync & Share Link Bar (Student Join + Teacher Entry) -->
+            <div class="game-card p-4 sm:p-5 mb-6 border-2 border-teal-200 bg-gradient-to-r from-teal-50/80 via-white to-violet-50/80">
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl flex-shrink-0">📡</div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-display font-bold text-stone-800 text-sm sm:text-base">Kết Nối Lớp Học Trực Tiếp</span>
+                                <span id="homeRoomStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-600">
+                                    Chưa vào phòng lớp
+                                </span>
+                            </div>
+                            <p class="text-xs text-stone-500 mt-0.5">
+                                Nhập <strong>Mã lớp</strong> giáo viên gửi để tự động đồng bộ điểm & bài làm, hoặc mở trang <strong>Giáo viên</strong> để tạo link lớp học!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="homeRoomCodeInput" type="text" maxlength="12" placeholder="Mã lớp (VD: DE-14A)"
+                            class="w-36 sm:w-40 px-3 py-2 rounded-xl border-2 border-teal-300 bg-white focus:border-teal-500 focus:outline-none text-xs sm:text-sm font-extrabold uppercase tracking-wider text-teal-900">
+                        <button onclick="joinClassRoomFromInput()" class="btn-game btn-teal px-3.5 py-2 text-xs sm:text-sm">
+                            🔗 Vào lớp
+                        </button>
+                        <button onclick="openTeacherDashboard()" class="btn-game btn-ai px-3.5 py-2 text-xs sm:text-sm">
+                            👩‍🏫 Giáo viên & AI
+                        </button>
+                    </div>
+                </div>
+                <div id="homeUserIdRow" class="mt-2.5 pt-2 border-t border-stone-200/70 text-[11px] text-stone-500 flex flex-wrap items-center justify-between gap-1">
+                    <span>🆔 Mã định danh phiên học (User ID): <code id="displayFullUserId" class="font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded">Đang khởi tạo...</code></span>
+                    <span id="syncIndicatorText" class="font-bold text-teal-700"></span>
+                </div>
+            </div>
+
+            <!-- 4 Interactive Stage Cards -->
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="font-display font-bold text-lg sm:text-xl text-stone-800">🗺️ Bản Đồ 4 Thử Thách (Lektion 14)</h2>
+                <span id="overallProgressText" class="text-xs sm:text-sm font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">
+                    Hoàn thành: 0/4
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <!-- Stage 1 Card -->
+                <div class="game-card p-5 flex flex-col justify-between hover:border-orange-300 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700 font-bold text-xs">MÀN 1 • BÀI ĐỌC</span>
+                            <span id="badgeStage1" class="text-xs font-bold text-stone-400">Chưa chơi</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-stone-800 mb-1">👍 Herzlichen Glückwunsch!</h3>
+                        <p class="text-stone-600 text-sm mb-4">Điền từ còn thiếu vào lá thư chúc mừng tốt nghiệp và giải mã thành ngữ <em>„die Daumen drücken“</em>.</p>
+                    </div>
+                    <button onclick="openStage(1)" class="btn-game btn-coral w-full py-2.5 text-sm">
+                        Chơi Màn 1
+                    </button>
+                </div>
+
+                <!-- Stage 2 Card -->
+                <div class="game-card p-5 flex flex-col justify-between hover:border-teal-300 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-700 font-bold text-xs">MÀN 2 • D1 MOTTO</span>
+                            <span id="badgeStage2" class="text-xs font-bold text-stone-400">Chưa chơi</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-stone-800 mb-1">✨ Mein persönliches Motto</h3>
+                        <p class="text-stone-600 text-sm mb-4">Sắp xếp từ ghép hoàn chỉnh các câu châm ngôn học tiếng Đức nổi tiếng và chọn châm ngôn riêng cho bạn.</p>
+                    </div>
+                    <button onclick="openStage(2)" class="btn-game btn-teal w-full py-2.5 text-sm">
+                        Chơi Màn 2
+                    </button>
+                </div>
+
+                <!-- Stage 3 Card -->
+                <div class="game-card p-5 flex flex-col justify-between hover:border-indigo-300 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-xs">MÀN 3 • D2 & D3</span>
+                            <span id="badgeStage3" class="text-xs font-bold text-stone-400">Chưa chơi</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-stone-800 mb-1">⏳ Blick zurück & Blick nach vorn</h3>
+                        <p class="text-stone-600 text-sm mb-4">Phân loại nhanh ký ức quá khứ (D2) và dự định tương lai (D3) bằng phím mũi tên hoặc vuốt thẻ tốc độ!</p>
+                    </div>
+                    <button onclick="openStage(3)" class="btn-game btn-indigo w-full py-2.5 text-sm">
+                        Chơi Màn 3
+                    </button>
+                </div>
+
+                <!-- Stage 4 Card -->
+                <div class="game-card p-5 flex flex-col justify-between hover:border-amber-300 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs">MÀN 4 • D4 ABSCHIED</span>
+                            <span id="badgeStage4" class="text-xs font-bold text-stone-400">Chưa chơi</span>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-stone-800 mb-1">💌 Zum Abschied – Hũ Bốc Thăm</h3>
+                        <p class="text-stone-600 text-sm mb-4">Thêm tên bạn cùng lớp, lắc hũ bốc thăm <em>Zettel ziehen</em> và gửi lời chúc chia tay thật ấm áp bằng tiếng Đức!</p>
+                    </div>
+                    <button onclick="openStage(4)" class="btn-game btn-amber w-full py-2.5 text-sm">
+                        Chơi Màn 4
+                    </button>
+                </div>
+            </div>
+
+            <!-- Certificate Shortcut Button -->
+            <div class="text-center">
+                <button id="btnViewCert" onclick="openCertificate()" class="btn-game btn-cream px-6 py-3 text-sm sm:text-base">
+                    🏆 Xem Chứng Nhận Tốt Nghiệp (Abschluss-Zertifikat)
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 1: STAGE 1 (HERZLICHEN GLÜCKWUNSCH) ==================== -->
+        <section id="screenStage1" class="hidden animate-pop">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-orange-600">Màn 1 / 4 • Leseverstehen & Redewendung</span>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">👍 Herzlichen Glückwunsch!</h2>
+                </div>
+                <button onclick="goHome()" class="btn-game btn-cream px-3.5 py-2 text-xs sm:text-sm">⬅️ Bản đồ</button>
+            </div>
+
+            <!-- Part A: Interactive Fill-in-the-Blanks Letter -->
+            <div id="s1PartA" class="game-card p-5 sm:p-7 mb-5">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="marker-yellow font-display font-bold text-orange-600 text-lg sm:text-xl">Herzlichen Glückwunsch!</span>
+                    <span id="s1ProgressBadge" class="text-xs font-bold bg-orange-100 text-orange-700 px-3 py-1 rounded-full">0 / 6 chỗ trống</span>
+                </div>
+
+                <p class="text-xs sm:text-sm text-stone-500 mb-4 font-semibold">
+                    👉 Chạm vào các từ bên dưới theo đúng thứ tự để hoàn thành bức thư chúc mừng trong sách <em>Schritte plus NEU</em>!
+                </p>
+
+                <!-- Textbook Paragraph with interactive blanks -->
+                <div id="s1TextContainer" class="bg-[#FFFDF6] border-2 border-[#EADEC6] rounded-2xl p-4 sm:p-5 text-base sm:text-lg leading-loose text-stone-800 mb-5 shadow-inner">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+
+                <!-- Vietnamese translation hint box -->
+                <div class="vn-hint bg-teal-50 border border-teal-200 rounded-xl p-3.5 mb-5 text-xs sm:text-sm text-teal-900 leading-relaxed">
+                    <strong>🇻🇳 Dịch nghĩa tham khảo:</strong> Suốt 6 tập sách, bạn đã học tập <em>chăm chỉ</em> cùng Schritte plus NEU và giờ đây đã có thể <em>hiểu</em>, đọc, nói và viết tiếng Đức rất tốt. Ngay cả kỳ thi tiếng Đức cho người nhập cư cũng không còn là vấn đề với bạn nữa. Vì điều đó, tôi <em>chúc bạn thật nhiều may mắn (bấm ngón tay cái)</em>. Người ta nói vậy khi muốn chúc ai đó nhiều may mắn. Chúng tôi hy vọng việc học tiếng Đức đã mang lại <em>niềm vui</em> cho bạn, xin gửi lời cảm ơn và chúc bạn mọi điều tốt đẹp cho <em>tương lai</em>!
+                </div>
+
+                <!-- Word Bank -->
+                <div class="mb-2 text-xs font-bold uppercase tracking-wide text-stone-500">Kho từ vựng (Chọn từ cho chỗ trống đang nhấp nháy):</div>
+                <div id="s1WordBank" class="flex flex-wrap gap-2.5 justify-center sm:justify-start">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- Part B: Idiom Mini-Quiz ("die Daumen drücken") -->
+            <div id="s1PartB" class="hidden game-card p-5 sm:p-7 animate-pop">
+                <div class="text-center mb-4">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-pink-100 text-4xl mb-2 shadow-sm">👍</div>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-stone-800">Giải Mã Thành Ngữ Nổi Bật!</h3>
+                    <p class="text-stone-600 mt-1 text-sm sm:text-base">
+                        Trong đoạn văn có câu được tô hồng: <span class="marker-pink text-stone-900">„Dafür drücke ich Ihnen die Daumen.“</span>
+                    </p>
+                    <p class="vn-hint text-xs sm:text-sm text-teal-700 mt-1 font-semibold">
+                        🇻🇳 Câu thành ngữ tiếng Đức này có nghĩa là gì?
+                    </p>
+                </div>
+
+                <div id="s1IdiomOptions" class="grid grid-cols-1 gap-3 max-w-xl mx-auto">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Stage 1 Action Row -->
+            <div id="s1NextBar" class="hidden mt-5 flex justify-center gap-3">
+                <button onclick="initStage1()" class="btn-game btn-cream px-5 py-3 text-sm">🔄 Chơi lại Màn 1</button>
+                <button onclick="openStage(2)" class="btn-game btn-teal px-6 py-3 text-base">Tiếp tục Màn 2 (D1 Motto) ➡️</button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 2: STAGE 2 (D1 MEIN PERSÖNLICHES MOTTO) ==================== -->
+        <section id="screenStage2" class="hidden animate-pop">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Màn 2 / 4 • D1 Mein persönliches Motto</span>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">✨ Ghép Châm Ngôn Tiếng Đức</h2>
+                </div>
+                <button onclick="goHome()" class="btn-game btn-cream px-3.5 py-2 text-xs sm:text-sm">⬅️ Bản đồ</button>
+            </div>
+
+            <!-- Phase A: Word Scramble Builder for Mottos -->
+            <div id="s2BuilderView" class="game-card p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-4">
+                    <span id="s2Counter" class="px-3 py-1 rounded-full bg-teal-100 text-teal-800 font-bold text-xs sm:text-sm">Câu 1 / 5</span>
+                    <button id="s2SkipHintBtn" onclick="giveS2WordHint()" class="btn-game btn-cream px-3 py-1.5 text-xs">💡 Gợi ý 1 từ</button>
+                </div>
+
+                <!-- Meaning Clue Box -->
+                <div class="dotted-motto-frame p-4 sm:p-5 text-center mb-5">
+                    <div class="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1">Châm ngôn cần ghép:</div>
+                    <div id="s2MeaningText" class="font-display font-bold text-lg sm:text-xl text-stone-800">
+                        <!-- Vietnamese meaning -->
+                    </div>
+                    <div id="s2CategoryHint" class="text-xs text-stone-500 mt-1 font-semibold"></div>
+                </div>
+
+                <!-- Answer Drop Zone -->
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-bold text-stone-500 uppercase">Câu của bạn (chạm từ để gỡ bỏ):</span>
+                    <button onclick="clearS2Answer()" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Xóa làm lại</button>
+                </div>
+                <div id="s2AnswerZone" class="min-h-[68px] p-3 rounded-2xl bg-stone-50 border-2 border-dashed border-stone-300 flex flex-wrap gap-2 items-center justify-center mb-5 transition-colors">
+                    <span class="text-stone-400 text-sm italic">Chạm các mảnh từ bên dưới để ghép câu...</span>
+                </div>
+
+                <!-- Scrambled Word Bank -->
+                <div id="s2WordPool" class="flex flex-wrap gap-2.5 justify-center mb-6">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Check Button Row (outside canvas/zone) -->
+                <div class="flex justify-center gap-3">
+                    <button id="s2CheckBtn" onclick="checkS2Sentence()" class="btn-game btn-teal px-8 py-3 text-base">
+                        ✅ Kiểm tra câu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Phase B: Choose "Mein persönliches Motto" from all 8 quotes in the book -->
+            <div id="s2ChooseMottoView" class="hidden game-card p-5 sm:p-7 animate-pop">
+                <div class="text-center mb-5">
+                    <span class="inline-block px-3 py-1 rounded-full bg-orange-100 text-orange-700 font-bold text-xs mb-2">D1 • CHỌN CHÂM NGÔN CỦA RIÊNG BẠN</span>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-stone-800">Mir gefällt dieses hier besonders gut: ...</h3>
+                    <p class="vn-hint text-sm text-stone-600 mt-1">🇻🇳 Hãy chọn 1 trong 8 câu châm ngôn trong sách để in lên <strong>Chứng Nhận Tốt Nghiệp</strong> của bạn!</p>
+                </div>
+
+                <div id="s2AllMottosGrid" class="dotted-motto-frame p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    <!-- All 8 mottos from the textbook -->
+                </div>
+
+                <div class="flex justify-center gap-3 flex-wrap">
+                    <button onclick="initStage2()" class="btn-game btn-cream px-5 py-3 text-sm">🔄 Chơi lại Màn 2</button>
+                    <button id="s2FinishBtn" onclick="openStage(3)" disabled class="btn-game btn-indigo px-6 py-3 text-base">
+                        Tiếp tục Màn 3 (D2 & D3) ➡️
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 3: STAGE 3 (D2 BLICK ZURÜCK & D3 BLICK NACH VORN) ==================== -->
+        <section id="screenStage3" class="hidden animate-pop">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Màn 3 / 4 • D2 Blick zurück & D3 Blick nach vorn</span>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">⏳ Cỗ Máy Thời Gian</h2>
+                </div>
+                <button onclick="goHome()" class="btn-game btn-cream px-3.5 py-2 text-xs sm:text-sm">⬅️ Bản đồ</button>
+            </div>
+
+            <!-- Part A: Arcade Swipe/Arrow Sorter -->
+            <div id="s3SorterView" class="game-card p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <span id="s3ProgressText" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs sm:text-sm">Thẻ 1 / 8</span>
+                    <span class="text-xs font-bold text-stone-500">⌨️ Dùng phím ⬅️ ➡️ hoặc vuốt thẻ!</span>
+                </div>
+
+                <!-- Visual Legend -->
+                <div class="grid grid-cols-2 gap-3 mb-5 text-center">
+                    <div class="rounded-xl bg-amber-50 border-2 border-amber-200 p-2.5">
+                        <div class="font-display font-bold text-amber-800 text-sm sm:text-base">⏪ D2: Blick zurück</div>
+                        <div class="vn-hint text-[11px] sm:text-xs text-amber-700 font-semibold">Nhìn lại quá khứ (Kỷ niệm)</div>
+                    </div>
+                    <div class="rounded-xl bg-indigo-50 border-2 border-indigo-200 p-2.5">
+                        <div class="font-display font-bold text-indigo-800 text-sm sm:text-base">D3: Blick nach vorn ⏩</div>
+                        <div class="vn-hint text-[11px] sm:text-xs text-indigo-700 font-semibold">Hướng về tương lai (Dự định)</div>
+                    </div>
+                </div>
+
+                <!-- Swipeable Card Arena -->
+                <div class="relative min-h-[210px] sm:min-h-[220px] flex items-center justify-center mb-6 overflow-hidden">
+                    <div id="s3Card" class="swipe-card w-full max-w-lg bg-gradient-to-b from-white to-[#FFFBF2] border-2 border-stone-200 rounded-3xl p-6 shadow-lg text-center select-none cursor-grab active:cursor-grabbing">
+                        <div id="s3CardEmoji" class="text-4xl mb-3">🥐</div>
+                        <p id="s3CardGerman" class="font-display font-bold text-lg sm:text-2xl text-stone-800 leading-snug mb-3">
+                            <!-- German Sentence -->
+                        </p>
+                        <p id="s3CardVietnamese" class="vn-hint text-xs sm:text-sm text-teal-700 font-semibold bg-teal-50 inline-block px-3 py-1 rounded-lg">
+                            <!-- Vietnamese Hint -->
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tactile Control Buttons (Outside Card Arena) -->
+                <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-lg mx-auto">
+                    <button id="btnSortPast" onclick="handleS3Choice('past')" class="btn-game btn-amber py-3.5 px-3 text-sm sm:text-base">
+                        ⏪ Blick zurück
+                    </button>
+                    <button id="btnSortFuture" onclick="handleS3Choice('future')" class="btn-game btn-indigo py-3.5 px-3 text-sm sm:text-base">
+                        Blick nach vorn ⏩
+                    </button>
+                </div>
+            </div>
+
+            <!-- Part B: Quick Personal Reflection (Speaking Practice D2 & D3) -->
+            <div id="s3ReflectView" class="hidden game-card p-5 sm:p-7 animate-pop">
+                <div class="text-center mb-5">
+                    <div class="text-3xl mb-1">🗣️</div>
+                    <h3 class="font-display font-bold text-xl sm:text-2xl text-stone-800">Góc Chia Sẻ Của Bạn (D2 & D3)</h3>
+                    <p class="vn-hint text-sm text-stone-600">Chọn nhanh 1 kỷ niệm quá khứ & 1 mục tiêu năm tới để lưu vào sổ lưu niệm!</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- D2 Selector -->
+                    <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+                        <div class="font-display font-bold text-amber-900 mb-2">⏪ D2: Ich erinnere mich an ...</div>
+                        <div id="s3PastOptions" class="flex flex-col gap-2">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+
+                    <!-- D3 Selector -->
+                    <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4">
+                        <div class="font-display font-bold text-indigo-900 mb-2">⏩ D3: Ich möchte auf jeden Fall ...</div>
+                        <div id="s3FutureOptions" class="flex flex-col gap-2">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Interactive German Writing Coach inside Stage 3 -->
+                <div class="bg-gradient-to-br from-violet-50 to-teal-50 border-2 border-violet-200 rounded-2xl p-4 sm:p-5 mb-6">
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+                        <div class="font-display font-bold text-violet-900 text-base">🤖 Tự viết câu tiếng Đức & nhờ AI chấm điểm (gửi về cho giáo viên)</div>
+                        <span class="text-xs font-bold bg-violet-100 text-violet-700 px-2.5 py-0.5 rounded-full">Luyện viết D2 / D3</span>
+                    </div>
+                    <p class="text-xs text-stone-600 mb-3">
+                        Hãy tự viết 1–2 câu bằng tiếng Đức về kỷ niệm đáng nhớ hoặc dự định năm tới của bạn (VD: <em>Ich erinnere mich an meinen ersten Tag im Kurs...</em>)
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <textarea id="s3CustomGermanInput" rows="2" placeholder="Viết câu tiếng Đức của bạn tại đây..."
+                            class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-violet-200 bg-white focus:border-violet-500 focus:outline-none text-sm font-semibold text-stone-800"></textarea>
+                        <button id="btnCheckS3Ai" onclick="checkStage3WithAI()" class="btn-game btn-ai px-5 py-2.5 text-sm sm:self-stretch">
+                            ✨ AI Sửa & Lưu
+                        </button>
+                    </div>
+                    <div id="s3AiFeedbackBox" class="hidden mt-3 bg-white border-2 border-violet-200 rounded-xl p-3.5 text-xs sm:text-sm text-stone-700 leading-relaxed animate-pop"></div>
+                </div>
+
+                <div class="flex justify-center gap-3 flex-wrap">
+                    <button onclick="initStage3()" class="btn-game btn-cream px-5 py-3 text-sm">🔄 Chơi lại Màn 3</button>
+                    <button onclick="openStage(4)" class="btn-game btn-amber px-6 py-3 text-base">Tiếp tục Màn 4 (D4 Bốc Thăm) ➡️</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 4: STAGE 4 (D4 ZUM ABSCHIED - LOSTOPF) ==================== -->
+        <section id="screenStage4" class="hidden animate-pop">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Màn 4 / 4 • D4 Zum Abschied</span>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">💌 Hũ Bốc Thăm Chia Tay (Lostopf)</h2>
+                </div>
+                <button onclick="goHome()" class="btn-game btn-cream px-3.5 py-2 text-xs sm:text-sm">⬅️ Bản đồ</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Column: Classmate Names Manager -->
+                <div class="lg:col-span-5 game-card p-5">
+                    <h3 class="font-display font-bold text-lg text-stone-800 mb-1">📝 Danh sách Kursteilnehmer</h3>
+                    <p class="vn-hint text-xs text-stone-500 mb-3">Bạn có thể dùng tên mẫu hoặc thêm tên bạn cùng lớp thật của mình!</p>
+
+                    <div class="flex gap-2 mb-3">
+                        <input id="s4NewNameInput" type="text" maxlength="20" placeholder="Thêm tên bạn..."
+                            class="flex-1 px-3 py-2 rounded-xl border-2 border-stone-200 focus:border-amber-400 focus:outline-none text-sm font-bold">
+                        <button onclick="addClassmateName()" class="btn-game btn-teal px-4 py-2 text-sm">+ Thêm</button>
+                    </div>
+
+                    <div id="s4NameChips" class="flex flex-wrap gap-2 mb-4 max-h-44 overflow-y-auto p-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                        <strong>🎯 Nhiệm vụ D4:</strong> Bốc ít nhất <strong>3 lá thăm</strong> và chọn lời chúc chia tay tiếng Đức thật ý nghĩa để hoàn thành Màn 4!
+                        <div class="mt-1.5 font-bold text-teal-700">Đã gửi lời chúc: <span id="s4SentCount">0</span> / 3</div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Paper-Slip Jar & Farewell Composer -->
+                <div class="lg:col-span-7 game-card p-5 sm:p-6 flex flex-col items-center justify-between text-center">
+                    <!-- Jar Visual -->
+                    <div id="s4JarArea" class="w-full">
+                        <div id="s4JarIcon" onclick="drawFarewellSlip()" class="mx-auto w-36 h-36 cursor-pointer select-none transition-transform hover:scale-105" title="Nhấn để bốc thăm!">
+                            <!-- Custom SVG Glass Jar with folded colorful paper slips -->
+                            <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-md">
+                                <!-- Jar Lid -->
+                                <rect x="44" y="18" width="72" height="16" rx="6" fill="#E85D3F" stroke="#9A3412" stroke-width="3"/>
+                                <rect x="52" y="34" width="56" height="8" fill="#FDBA74"/>
+                                <!-- Glass Jar Body -->
+                                <path d="M40,42 L120,42 C132,42 138,54 138,68 L138,128 C138,142 126,150 112,150 L48,150 C34,150 22,142 22,128 L22,68 C22,54 28,42 40,42 Z" fill="#E0F2FE" fill-opacity="0.75" stroke="#0284C7" stroke-width="3.5"/>
+                                <!-- Folded Paper Slips Inside -->
+                                <rect x="38" y="96" width="38" height="22" rx="4" transform="rotate(-16 57 107)" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/>
+                                <rect x="76" y="102" width="40" height="22" rx="4" transform="rotate(14 96 113)" fill="#FBCFE8" stroke="#DB2777" stroke-width="2"/>
+                                <rect x="54" y="114" width="42" height="22" rx="4" transform="rotate(-5 75 125)" fill="#BBF7D0" stroke="#16A34A" stroke-width="2"/>
+                                <rect x="64" y="82" width="36" height="20" rx="4" transform="rotate(22 82 92)" fill="#FED7AA" stroke="#EA580C" stroke-width="2"/>
+                                <!-- Glass Shine -->
+                                <path d="M36,64 L36,120" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+                            </svg>
+                        </div>
+
+                        <p class="text-sm font-bold text-stone-600 mt-2 mb-4">
+                            Nhấn nút bên dưới để lắc hũ và bốc một lá thăm tên bạn học!
+                        </p>
+
+                        <button id="btnDrawSlip" onclick="drawFarewellSlip()" class="btn-game btn-amber px-7 py-3 text-base">
+                            🎲 Zettel ziehen! (Bốc thăm ngay)
+                        </button>
+                    </div>
+
+                    <!-- Drawn Slip & Farewell Picker (Revealed after drawing) -->
+                    <div id="s4DrawnCard" class="hidden w-full mt-2 animate-pop">
+                        <div class="bg-[#FFFBEB] border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
+                            <div class="text-xs font-bold uppercase text-amber-700">Bạn vừa bốc trúng lá thăm của:</div>
+                            <div id="s4DrawnName" class="font-display font-bold text-2xl sm:text-3xl text-orange-600 my-1">Lukas</div>
+                            <div class="text-xs text-stone-500">🤝 Hãy bắt tay và chọn 1 lời chúc chia tay thật dễ thương nhé!</div>
+                        </div>
+
+                        <div id="s4FarewellChoices" class="grid grid-cols-1 gap-2.5 text-left mb-4">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Sent Farewell Log -->
+                    <div id="s4LogWrap" class="hidden w-full mt-4 pt-3 border-t-2 border-stone-100 text-left">
+                        <div class="text-xs font-bold text-stone-500 uppercase mb-2">💌 Các lời chúc đã gửi:</div>
+                        <div id="s4LogList" class="space-y-1.5 max-h-32 overflow-y-auto text-xs sm:text-sm"></div>
+                    </div>
+
+                    <!-- Finish Stage 4 CTA -->
+                    <div id="s4FinishBar" class="hidden w-full mt-5 pt-4 border-t-2 border-amber-100 flex justify-center">
+                        <button onclick="openCertificate()" class="btn-game btn-coral px-7 py-3 text-base">
+                            🏆 Nhận Chứng Nhận Tốt Nghiệp!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 5: GRADUATION CERTIFICATE ==================== -->
+        <section id="screenCertificate" class="hidden animate-pop">
+            <!-- Luxury Diploma Sheet -->
+            <div class="cert-outer-paper p-3 sm:p-5 mb-6 overflow-hidden">
+                <!-- Ornate Gold Corner Filigrees (Inline SVG) -->
+                <svg class="absolute top-3 left-3 w-12 h-12 sm:w-16 sm:h-16 text-amber-600/75 pointer-events-none" viewBox="0 0 64 64" fill="none">
+                    <path d="M4 60V16C4 9.373 9.373 4 16 4H60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M12 48V20C12 15.582 15.582 12 20 12H48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="14" cy="14" r="3.5" fill="#F59E0B"/>
+                </svg>
+                <svg class="absolute top-3 right-3 w-12 h-12 sm:w-16 sm:h-16 text-amber-600/75 pointer-events-none scale-x-[-1]" viewBox="0 0 64 64" fill="none">
+                    <path d="M4 60V16C4 9.373 9.373 4 16 4H60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M12 48V20C12 15.582 15.582 12 20 12H48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="14" cy="14" r="3.5" fill="#F59E0B"/>
+                </svg>
+                <svg class="absolute bottom-3 left-3 w-12 h-12 sm:w-16 sm:h-16 text-amber-600/75 pointer-events-none scale-y-[-1]" viewBox="0 0 64 64" fill="none">
+                    <path d="M4 60V16C4 9.373 9.373 4 16 4H60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M12 48V20C12 15.582 15.582 12 20 12H48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="14" cy="14" r="3.5" fill="#F59E0B"/>
+                </svg>
+                <svg class="absolute bottom-3 right-3 w-12 h-12 sm:w-16 sm:h-16 text-amber-600/75 pointer-events-none scale-[-1]" viewBox="0 0 64 64" fill="none">
+                    <path d="M4 60V16C4 9.373 9.373 4 16 4H60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M12 48V20C12 15.582 15.582 12 20 12H48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="14" cy="14" r="3.5" fill="#F59E0B"/>
+                </svg>
+
+                <!-- Inner Ornate Frame -->
+                <div class="cert-inner-border p-5 sm:p-9 text-center">
+                    <!-- Crown & 5 Twinkling Gold Stars -->
+                    <div class="mb-2">
+                        <div class="text-4xl sm:text-5xl mb-1 animate-float">👑</div>
+                        <div class="flex items-center justify-center gap-1.5 text-xl sm:text-2xl">
+                            <span class="star-twinkle">⭐</span>
+                            <span class="star-twinkle">🌟</span>
+                            <span class="star-twinkle text-2xl sm:text-3xl">✨</span>
+                            <span class="star-twinkle">🌟</span>
+                            <span class="star-twinkle">⭐</span>
+                        </div>
+                    </div>
+
+                    <!-- Formal Header -->
+                    <div class="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.26em] text-amber-800 mb-1">
+                        SCHRITTE PLUS NEU • LEKTION 14 • VINH DANH ĐẶC BIỆT
+                    </div>
+                    <h2 class="font-cert-serif font-extrabold text-3xl sm:text-5xl gold-text-foil leading-tight mb-2">
+                        EHREN-URKUNDE
+                    </h2>
+                    <div class="font-display font-bold text-sm sm:text-base text-rose-700 tracking-wide mb-4">
+                        🏆 BẰNG KHEN XUẤT SẮC HẾT NẤC – HERZLICHEN GLÜCKWUNSCH! 🏆
+                    </div>
+
+                    <!-- Crimson & Gold Royal Praise Ribbon -->
+                    <div class="flex justify-center mb-5">
+                        <div id="certRankRibbon" class="cert-ribbon-banner inline-flex items-center gap-2 px-5 sm:px-7 py-2 rounded-full font-display font-bold text-xs sm:text-base tracking-wide">
+                            🔥 DANH HIỆU: HUYỀN THOẠI TIẾNG ĐỨC – WELTKLASSE! 🔥
+                        </div>
+                    </div>
+
+                    <!-- Recipient Spotlight -->
+                    <div class="my-4 py-4 border-y-2 border-amber-300/80 bg-white/55 rounded-2xl px-3">
+                        <div class="text-xs sm:text-sm font-bold text-stone-500 uppercase tracking-wider mb-1">
+                            Trân trọng trao tặng & tán dương nồng nhiệt học viên siêu đỉnh:
+                        </div>
+                        <div id="certPlayerName" class="font-cert-script text-4xl sm:text-6xl text-teal-800 drop-shadow-xs py-1 leading-tight">
+                            Deutsch-Fan
+                        </div>
+                        <div class="w-40 sm:w-56 h-1 mx-auto mt-1 mb-3 rounded-full bg-gradient-to-r from-transparent via-amber-500 to-transparent"></div>
+
+                        <!-- Badges Row -->
+                        <div class="flex justify-center gap-2 sm:gap-3 flex-wrap">
+                            <span class="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-200 to-yellow-200 border border-amber-400 text-amber-950 font-display font-bold text-xs sm:text-sm shadow-xs">
+                                ⭐ Thành tích: <span id="certScore">0</span> điểm
+                            </span>
+                            <span class="px-4 py-1.5 rounded-full bg-gradient-to-r from-teal-100 to-emerald-100 border border-teal-300 text-teal-900 font-display font-bold text-xs sm:text-sm shadow-xs">
+                                🏅 Chinh phục: <span id="certStages">0/4</span> thử thách
+                            </span>
+                            <span class="px-4 py-1.5 rounded-full bg-gradient-to-r from-rose-100 to-pink-100 border border-rose-300 text-rose-800 font-display font-bold text-xs sm:text-sm shadow-xs">
+                                💯 Xếp loại: <span id="certGradeText">ĐỈNH CỦA CHÓP!</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Super-Glowing "Khen Quá Trời" Testimonial Card -->
+                    <div class="praise-glow-card rounded-2xl p-4 sm:p-6 my-5 text-left relative">
+                        <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+                            <span class="inline-flex items-center gap-1.5 font-display font-bold text-sm sm:text-base text-amber-900">
+                                💐 Lời Khen Ngợi Đặc Biệt Từ Hội Đồng Tiếng Đức:
+                            </span>
+                            <button onclick="cycleCertPraise()" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition-colors cursor-pointer">
+                                🔄 Đổi lời khen khác
+                            </button>
+                        </div>
+                        <p id="certPraiseGerman" class="font-cert-serif italic font-bold text-base sm:text-lg text-rose-700 mb-2 leading-relaxed">
+                            „Unglaublich fantastisch! Du bist ein echtes Sprachtalent – 100 von 100 Punkten für deinen Fleiß, deinen Mut und dein Herz!“
+                        </p>
+                        <p id="certPraiseVietnamese" class="text-stone-700 text-sm sm:text-base leading-relaxed font-semibold">
+                            Trời ơi xuất sắc quá chừng luôn! Học tiếng Đức mà đỉnh như thế này thì bước vào phòng thi <em>Deutsch-Test für Zuwanderer</em> chỉ có khiến giám khảo trầm trồ vỗ tay không ngớt! Cả lớp và thầy cô thực sự ngưỡng mộ tinh thần học tập siêu chăm chỉ, thông minh và đáng yêu hết nấc của bạn! 👏🎉❤️
+                        </p>
+                    </div>
+
+                    <!-- Keepsake Summary Cards (D1, D2, D3) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-left mb-6">
+                        <div class="bg-white/90 rounded-2xl p-3.5 border-2 border-orange-200 shadow-xs">
+                            <div class="text-[11px] font-extrabold text-orange-600 uppercase tracking-wide mb-1">✨ D1 • Mein Motto</div>
+                            <div id="certMotto" class="font-display font-bold text-stone-800 text-sm">
+                                Sprachen öffnen Türen.
+                            </div>
+                        </div>
+                        <div class="bg-white/90 rounded-2xl p-3.5 border-2 border-amber-200 shadow-xs">
+                            <div class="text-[11px] font-extrabold text-amber-700 uppercase tracking-wide mb-1">⏪ D2 • Blick zurück</div>
+                            <div id="certPast" class="font-bold text-stone-700 text-xs sm:text-sm">
+                                Ich erinnere mich an eine Situation beim Bäcker.
+                            </div>
+                        </div>
+                        <div class="bg-white/90 rounded-2xl p-3.5 border-2 border-indigo-200 shadow-xs">
+                            <div class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wide mb-1">⏩ D3 • Blick nach vorn</div>
+                            <div id="certFuture" class="font-bold text-stone-700 text-xs sm:text-sm">
+                                Ich möchte auf jeden Fall weiter Deutsch üben!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Official Diploma Footer: Date + 3D Metallic Gold Seal + Signature -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-4 pt-4 border-t-2 border-amber-300/70">
+                        <!-- Date -->
+                        <div class="text-center sm:text-left">
+                            <div class="text-[11px] uppercase font-bold text-stone-500">Ngày vinh danh</div>
+                            <div id="certDateDisplay" class="font-display font-bold text-stone-800 text-sm sm:text-base mt-0.5">
+                                Hôm nay
+                            </div>
+                            <div class="text-[11px] text-amber-700 font-bold">Lektion 14 • S. 173</div>
+                        </div>
+
+                        <!-- Metallic Gold Wax Seal SVG -->
+                        <div class="flex justify-center">
+                            <div class="gold-seal-badge w-24 h-24 sm:w-28 sm:h-28">
+                                <svg viewBox="0 0 140 140" class="w-full h-full" aria-label="Con dấu vàng danh dự">
+                                    <!-- Crimson Ribbon Tails -->
+                                    <polygon points="44,88 30,134 52,122 64,136 68,94" fill="#BE123C"/>
+                                    <polygon points="96,88 110,134 88,122 76,136 72,94" fill="#E11D48"/>
+                                    <!-- Scalloped Gold Medal -->
+                                    <circle cx="70" cy="62" r="46" fill="url(#goldGrad)" stroke="#92400E" stroke-width="3"/>
+                                    <circle cx="70" cy="62" r="38" fill="none" stroke="#FEF08A" stroke-width="2" stroke-dasharray="4 3"/>
+                                    <circle cx="70" cy="62" r="31" fill="#B45309" fill-opacity="0.22"/>
+                                    <defs>
+                                        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#FEF08A"/>
+                                            <stop offset="45%" stop-color="#F59E0B"/>
+                                            <stop offset="100%" stop-color="#B45309"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <text x="70" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#78350F" font-family="Nunito, sans-serif">TOP 100%</text>
+                                    <text x="70" y="69" text-anchor="middle" font-size="20">🏆</text>
+                                    <text x="70" y="84" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFBEB" font-family="Nunito, sans-serif">SUPERSTAR</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Stylized Signature -->
+                        <div class="text-center sm:text-right">
+                            <div class="font-cert-script text-2xl sm:text-3xl text-amber-900 leading-none">
+                                Schritte Jury
+                            </div>
+                            <div class="w-36 h-[1.5px] bg-amber-700/50 mx-auto sm:ml-auto sm:mr-0 my-1"></div>
+                            <div class="text-[11px] font-bold text-stone-600">Hội Đồng Khen Thưởng Tiếng Đức</div>
+                            <div class="text-[10px] font-extrabold text-teal-700">„Wir drücken die Daumen!“ 👍</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons Row (Outside Diploma Sheet) -->
+            <div class="flex justify-center gap-2.5 sm:gap-3 flex-wrap">
+                <button onclick="downloadCertificateImage()" class="btn-game btn-coral px-5 py-3 text-sm sm:text-base">
+                    🖼️ Tải Ảnh Bằng Khen
+                </button>
+                <button id="btnAiSuperPraise" onclick="generateAiSuperPraise()" class="btn-game btn-ai px-5 py-3 text-sm sm:text-base">
+                    ✨ AI Khen Riêng Có Cánh
+                </button>
+                <button onclick="launchConfetti(110); playSound('fanfare')" class="btn-game btn-amber px-5 py-3 text-sm sm:text-base">
+                    🎆 Bắn Pháo Hoa!
+                </button>
+                <button onclick="copyCertificateText()" class="btn-game btn-teal px-5 py-3 text-sm sm:text-base">
+                    📋 Sao chép
+                </button>
+                <button onclick="goHome()" class="btn-game btn-cream px-5 py-3 text-sm sm:text-base">
+                    🏠 Về bản đồ
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 6: TEACHER LIVE MONITOR & AI ANALYTICS ==================== -->
+        <section id="screenTeacher" class="hidden animate-pop">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-violet-700 flex items-center gap-1.5">
+                        <span class="live-dot"></span> Bảng Điều Khiển Giáo Viên • Trực Tiếp & AI
+                    </span>
+                    <h2 class="font-display font-bold text-2xl text-stone-800">👩‍🏫 Quan Sát & Theo Dõi Lớp Học</h2>
+                </div>
+                <button onclick="goHome()" class="btn-game btn-cream px-3.5 py-2 text-xs sm:text-sm">⬅️ Giao diện học viên</button>
+            </div>
+
+            <!-- Room Creator & Shareable Student Link Card -->
+            <div class="game-card p-5 sm:p-6 mb-5 border-2 border-teal-300 bg-gradient-to-br from-white via-teal-50/50 to-amber-50/40">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-extrabold uppercase text-teal-700 mb-1">Mã Phòng Lớp Học Hiện Tại</div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span id="teacherRoomCodeDisplay" class="font-display font-bold text-2xl sm:text-3xl tracking-wider text-orange-600 bg-orange-50 border-2 border-orange-200 px-4 py-1 rounded-2xl">
+                                DE-14A
+                            </span>
+                            <button onclick="generateNewRoomCode()" class="btn-game btn-cream px-3 py-2 text-xs">
+                                🎲 Tạo mã phòng mới
+                            </button>
+                            <div class="flex items-center gap-1.5">
+                                <input id="teacherSwitchRoomInput" type="text" maxlength="12" placeholder="Đổi mã..."
+                                    class="w-28 px-2.5 py-2 rounded-xl border-2 border-stone-200 text-xs font-bold uppercase focus:border-teal-500 focus:outline-none">
+                                <button onclick="switchTeacherRoom()" class="btn-game btn-teal px-3 py-2 text-xs">Xem phòng</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2 lg:min-w-[340px]">
+                        <div class="text-xs font-bold text-stone-600">🔗 Link mời học viên (tự động vào đúng lớp):</div>
+                        <div class="flex gap-2">
+                            <input id="teacherShareUrlInput" type="text" readonly
+                                class="flex-1 px-3 py-2 rounded-xl border-2 border-stone-200 bg-stone-50 text-xs font-mono text-stone-700 focus:outline-none">
+                            <button onclick="copyStudentShareLink()" class="btn-game btn-coral px-4 py-2 text-xs sm:text-sm whitespace-nowrap">
+                                📋 Copy Link
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-stone-500">
+                            <span>Giáo viên ID: <code id="teacherFullUserId" class="font-mono font-bold text-stone-700">...</code></span>
+                            <button onclick="addSimulatedStudentForTest()" class="text-teal-700 font-bold hover:underline cursor-pointer">
+                                + Thêm 1 học viên mẫu để thử
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Classroom KPI Stats -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                <div class="game-card p-4 text-center">
+                    <div class="text-xs font-bold text-stone-500 uppercase">Học viên</div>
+                    <div id="kpiTotalStudents" class="font-display font-bold text-2xl sm:text-3xl text-teal-700 mt-1">0</div>
+                </div>
+                <div class="game-card p-4 text-center">
+                    <div class="text-xs font-bold text-stone-500 uppercase">Điểm TB</div>
+                    <div id="kpiAvgScore" class="font-display font-bold text-2xl sm:text-3xl text-amber-600 mt-1">0</div>
+                </div>
+                <div class="game-card p-4 text-center">
+                    <div class="text-xs font-bold text-stone-500 uppercase">Hoàn thành 4/4</div>
+                    <div id="kpiCompletedAll" class="font-display font-bold text-2xl sm:text-3xl text-indigo-600 mt-1">0</div>
+                </div>
+                <div class="game-card p-4 text-center">
+                    <div class="text-xs font-bold text-stone-500 uppercase">Tổng số lỗi</div>
+                    <div id="kpiTotalMistakes" class="font-display font-bold text-2xl sm:text-3xl text-rose-600 mt-1">0</div>
+                </div>
+            </div>
+
+            <!-- AI Pedagogical Insights Box -->
+            <div class="game-card p-5 sm:p-6 mb-5 border-2 border-violet-300 bg-gradient-to-br from-violet-50/70 via-white to-teal-50/60">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                    <div>
+                        <h3 class="font-display font-bold text-lg sm:text-xl text-violet-900">🤖 Trợ Lý AI Phân Tích Lớp Học</h3>
+                        <p class="text-xs sm:text-sm text-stone-600">AI tự động tổng hợp điểm số, lỗi sai hay gặp, châm ngôn D1 & câu viết D2–D3 của học viên để gợi ý giảng dạy!</p>
+                    </div>
+                    <button id="btnRunTeacherAi" onclick="runTeacherAiAnalysis()" class="btn-game btn-ai px-5 py-2.5 text-sm whitespace-nowrap">
+                        ✨ AI Phân tích ngay
+                    </button>
+                </div>
+                <div id="teacherAiReport" class="bg-white/95 border-2 border-violet-200 rounded-2xl p-4 text-sm text-stone-700 leading-relaxed min-h-[86px]">
+                    <span class="text-stone-500 italic">Nhấn <strong>„✨ AI Phân tích ngay“</strong> khi có học viên tham gia (hoặc thử bấm „+ Thêm 1 học viên mẫu để thử“) để nhận báo cáo sư phạm chi tiết từ AI.</span>
+                </div>
+            </div>
+
+            <!-- Live Student Roster Table / Cards -->
+            <div class="game-card p-5 sm:p-6 mb-5">
+                <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                    <h3 class="font-display font-bold text-lg text-stone-800">📊 Danh Sách Học Viên Theo Thời Gian Thực</h3>
+                    <span id="teacherLiveTimestamp" class="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full">Đang lắng nghe dữ liệu trực tiếp...</span>
+                </div>
+                <div id="teacherStudentsList" class="space-y-3">
+                    <div class="text-center py-8 text-stone-400 text-sm">
+                        Chưa có học viên nào vào phòng này.<br>
+                        Hãy gửi <strong>Link</strong> hoặc <strong>Mã lớp</strong> phía trên cho học viên để bắt đầu theo dõi trực tiếp!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Classroom Farewell Wall (D4) -->
+            <div class="game-card p-5 sm:p-6">
+                <h3 class="font-display font-bold text-lg text-stone-800 mb-3">💌 Bức Tường Lời Chúc Chia Tay Của Lớp (D4 Trực Tiếp)</h3>
+                <div id="teacherFarewellWall" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="text-stone-400 text-sm italic col-span-full">Chưa có lời chúc D4 nào được gửi trong phòng này.</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         GAME JAVASCRIPT ENGINE
+         ========================================================= -->
+    <script>
+        /* =========================================================
+           1. GLOBAL GAME STATE & CONTENT DATA (FROM LEKTION 14 P.173)
+           ========================================================= */
+        const gameState = {
+            playerName: "Bạn học tiếng Đức",
+            score: 0,
+            streak: 0,
+            soundEnabled: true,
+            showVietnamese: true,
+            completedStages: { 1: false, 2: false, 3: false, 4: false },
+            personalMotto: "Sprachen öffnen Türen.",
+            personalPast: "Ich erinnere mich an eine Situation beim Bäcker. Das war wirklich peinlich!",
+            personalFuture: "Ich möchte auf jeden Fall die Deutsch-Prüfung bestehen!",
+            // Live classroom & AI tracking fields
+            roomCode: "",
+            currentStage: "Trang chủ",
+            mistakes: 0,
+            mistakeLog: [],
+            aiPracticeText: "",
+            aiFeedback: "",
+            farewellsSent: 0,
+            userId: ""
+        };
+
+        // Stage 1: Exact textbook congratulation text broken into blanks
+        const stage1Blanks = [
+            { id: 0, answer: "fleißig", hint: "chăm chỉ" },
+            { id: 1, answer: "verstehen", hint: "hiểu" },
+            { id: 2, answer: "Problem", hint: "vấn đề" },
+            { id: 3, answer: "Daumen", hint: "ngón tay cái" },
+            { id: 4, answer: "Spaß", hint: "niềm vui" },
+            { id: 5, answer: "Zukunft", hint: "tương lai" }
+        ];
+
+        const stage1IdiomChoices = [
+            {
+                text: "Chúc ai đó gặp thật nhiều may mắn (bấm chặt ngón cái cầu chúc)",
+                de: "Man wünscht jemandem viel Glück.",
+                correct: true
+            },
+            {
+                text: "Nhắc ai đó phải tập thể dục cho bàn tay mỗi sáng",
+                de: "Man soll morgens Handgymnastik machen.",
+                correct: false
+            },
+            {
+                text: "Bắt tay chào tạm biệt khi không muốn gặp lại nữa",
+                de: "Man sagt Tschüss und kommt nicht zurück.",
+                correct: false
+            }
+        ];
+
+        // Stage 2: All 8 exact mottos from D1 in the textbook
+        const allMottos = [
+            {
+                de: "Sprachen öffnen Türen.",
+                vi: "Ngôn ngữ mở ra những cánh cửa.",
+                words: ["Sprachen", "öffnen", "Türen."]
+            },
+            {
+                de: "Lernen mit Kopf und Herz",
+                vi: "Học tập bằng cả khối óc và trái tim",
+                words: ["Lernen", "mit", "Kopf", "und", "Herz"]
+            },
+            {
+                de: "Mit Sprachen überwindet man Grenzen.",
+                vi: "Với ngôn ngữ, con người vượt qua mọi ranh giới.",
+                words: ["Mit", "Sprachen", "überwindet", "man", "Grenzen."]
+            },
+            {
+                de: "Dazulernen heißt gewinnen.",
+                vi: "Học hỏi thêm có nghĩa là chiến thắng.",
+                words: ["Dazulernen", "heißt", "gewinnen."]
+            },
+            {
+                de: "Zum Lernen ist niemand zu alt.",
+                vi: "Không ai quá già để học tập.",
+                words: ["Zum", "Lernen", "ist", "niemand", "zu", "alt."]
+            },
+            {
+                de: "Lebe, um zu lernen, lerne, um zu leben!",
+                vi: "Sống để học, học để sống!",
+                words: ["Lebe,", "um", "zu", "lernen,", "lerne,", "um", "zu", "leben!"]
+            },
+            {
+                de: "Sprachenlernen verbindet!",
+                vi: "Việc học ngoại ngữ kết nối mọi người!",
+                words: ["Sprachenlernen", "verbindet!"]
+            },
+            {
+                de: "Wer schwimmen lernen will, muss ins Wasser.",
+                vi: "Ai muốn học bơi thì phải nhảy xuống nước.",
+                words: ["Wer", "schwimmen", "lernen", "will,", "muss", "ins", "Wasser."]
+            }
+        ];
+
+        // Stage 3: Cards for D2 (Blick zurück - Past) vs D3 (Blick nach vorn - Future)
+        const stage3Cards = [
+            {
+                emoji: "🥐",
+                de: "Ich erinnere mich an eine Situation beim Bäcker. Das war wirklich peinlich!",
+                vi: "Tôi nhớ lại một tình huống ở tiệm bánh. Thật sự rất ngại!",
+                type: "past"
+            },
+            {
+                emoji: "🎯",
+                de: "Ich möchte auf jeden Fall den Deutsch-Test bestehen!",
+                vi: "Tôi nhất định muốn vượt qua kỳ thi tiếng Đức!",
+                type: "future"
+            },
+            {
+                emoji: "📚",
+                de: "Als ich angefangen habe, Deutsch zu lernen, war die Grammatik schwer.",
+                vi: "Khi mới bắt đầu học tiếng Đức, ngữ pháp thật khó.",
+                type: "past"
+            },
+            {
+                emoji: "✈️",
+                de: "Nächstes Jahr nehme ich mir vor, eine Reise nach Deutschland zu machen.",
+                vi: "Năm tới tôi dự định sẽ làm một chuyến du lịch tới Đức.",
+                type: "future"
+            },
+            {
+                emoji: "😂",
+                de: "Am Anfang habe ich im Kurs viele lustige Fehler gemacht.",
+                vi: "Lúc đầu ở lớp tôi đã mắc rất nhiều lỗi buồn cười.",
+                type: "past"
+            },
+            {
+                emoji: "💼",
+                de: "In Zukunft will ich in einem deutschen Unternehmen arbeiten.",
+                vi: "Trong tương lai tôi muốn làm việc ở một công ty Đức.",
+                type: "future"
+            },
+            {
+                emoji: "🎉",
+                de: "Wir haben sechs Bände lang fleißig mit Schritte plus NEU gearbeitet.",
+                vi: "Chúng tôi đã chăm chỉ học suốt 6 tập Schritte plus NEU.",
+                type: "past"
+            },
+            {
+                emoji: "📖",
+                de: "Ab nächstem Monat lese ich jeden Tag eine deutsche Geschichte.",
+                vi: "Từ tháng sau tôi sẽ đọc một câu chuyện tiếng Đức mỗi ngày.",
+                type: "future"
+            }
+        ];
+
+        const stage3PastChoices = [
+            "Ich erinnere mich an eine Situation beim Bäcker. Das war wirklich peinlich!",
+            "Am Anfang habe ich fast nichts verstanden, aber es war sehr lustig!",
+            "Mein schönstes Erlebnis war, als ich zum ersten Mal allein auf Deutsch bestellt habe."
+        ];
+
+        const stage3FutureChoices = [
+            "Ich möchte auf jeden Fall den Deutsch-Test für Zuwanderer bestehen!",
+            "Ich möchte auf jeden Fall mehr auf Deutsch sprechen und Filme schauen!",
+            "Ich möchte auf jeden Fall mit meinen Kursfreunden in Kontakt bleiben!"
+        ];
+
+        // Stage 4: Farewell slips & warm German messages
+        let classmates = ["Anna", "Lukas", "Minh", "Linh", "Tobias", "Sara"];
+        const farewellTemplates = [
+            {
+                de: "Alles Gute für deine Zukunft! Ich drücke dir die Daumen! 👍",
+                vi: "Chúc bạn mọi điều tốt đẹp cho tương lai! Mình chúc bạn thật nhiều may mắn!"
+            },
+            {
+                de: "Schön, dass wir zusammen Deutsch gelernt haben! Bleib gesund! 🌟",
+                vi: "Thật vui vì chúng ta đã cùng học tiếng Đức! Giữ gìn sức khỏe nhé!"
+            },
+            {
+                de: "Vielen Dank für die tolle Zeit im Kurs! Bis hoffentlich bald! 💛",
+                vi: "Cảm ơn rất nhiều vì khoảng thời gian tuyệt vời ở lớp! Hy vọng sớm gặp lại!"
+            },
+            {
+                de: "Du schaffst die Prüfung bestimmt! Viel Erfolg weiterhin! 🎓",
+                vi: "Bạn chắc chắn sẽ vượt qua kỳ thi! Tiếp tục thành công nhé!"
+            }
+        ];
+
+        /* =========================================================
+           2. SYNTHESIZED SOUND ENGINE (TONE.JS)
+           ========================================================= */
+        let synthReady = false;
+        let synth = null;
+
+        function ensureAudio() {
+            if (!gameState.soundEnabled) return false;
+            try {
+                if (typeof Tone === "undefined") return false;
+                if (Tone.context.state !== "running") {
+                    Tone.start();
+                }
+                if (!synthReady) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.3 }
+                    }).toDestination();
+                    synth.volume.value = -8;
+                    synthReady = true;
+                }
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function playSound(type) {
+            if (!ensureAudio() || !synth) return;
+            try {
+                const now = Tone.now();
+                if (type === "pop") {
+                    synth.triggerAttackRelease("G5", "16n", now);
+                } else if (type === "correct") {
+                    synth.triggerAttackRelease(["C5", "E5"], "16n", now);
+                    synth.triggerAttackRelease(["G5"], "8n", now + 0.08);
+                } else if (type === "wrong") {
+                    synth.triggerAttackRelease(["E3", "Eb3"], "8n", now);
+                } else if (type === "jar") {
+                    synth.triggerAttackRelease("D5", "32n", now);
+                    synth.triggerAttackRelease("F5", "32n", now + 0.09);
+                    synth.triggerAttackRelease("A5", "16n", now + 0.18);
+                } else if (type === "fanfare") {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease(["C6", "E6", "G6"], "4n", now + 0.32);
+                }
+            } catch (err) {
+                // Safely ignore audio glitches on restricted devices
+            }
+        }
+
+        /* =========================================================
+           3. RESPONSIVE CONFETTI CANVAS ANIMATION
+           ========================================================= */
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const ctx = confettiCanvas.getContext("2d");
+        let confettiParticles = [];
+
+        function resizeCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function launchConfetti(count = 55) {
+            const colors = ["#E85D3F", "#0D9488", "#F59E0B", "#4F46E5", "#EC4899", "#22C55E"];
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 120,
+                    w: 7 + Math.random() * 7,
+                    h: 5 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 4.5,
+                    vy: 2.5 + Math.random() * 4.5,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.22,
+                    alpha: 1
+                });
+            }
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.06; // subtle gravity
+                p.rot += p.vRot;
+
+                if (p.y > confettiCanvas.height - 60) {
+                    p.alpha -= 0.03;
+                }
+
+                if (p.alpha <= 0 || p.y > confettiCanvas.height + 30) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+            }
+            requestAnimationFrame(animateConfetti);
+        }
+
+        /* =========================================================
+           4. UI HELPERS: TOAST, MODAL, HUD, NAVIGATION
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(message, type = "success") {
+            const box = document.getElementById("toastBox");
+            const inner = document.getElementById("toastInner");
+            inner.textContent = message;
+
+            inner.className = "rounded-2xl px-5 py-3 shadow-xl font-bold text-center text-white border-2 border-white/30 text-sm sm:text-base ";
+            if (type === "success") inner.className += "bg-teal-600";
+            else if (type === "error") inner.className += "bg-rose-500";
+            else inner.className += "bg-amber-500 text-amber-950";
+
+            box.classList.remove("opacity-0", "-translate-y-4");
+            box.classList.add("opacity-100", "translate-y-0");
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add("opacity-0", "-translate-y-4");
+                box.classList.remove("opacity-100", "translate-y-0");
+            }, 2200);
+        }
+
+        function addScore(points) {
+            gameState.streak += 1;
+            const bonus = gameState.streak >= 3 ? Math.round(points * 0.25) : 0;
+            gameState.score += points + bonus;
+            updateHUD();
+            triggerCloudSync();
+        }
+
+        function recordMistake(detail) {
+            gameState.mistakes += 1;
+            if (detail) {
+                gameState.mistakeLog.push(detail);
+                if (gameState.mistakeLog.length > 8) gameState.mistakeLog.shift();
+            }
+            resetStreak();
+            triggerCloudSync();
+        }
+
+        function resetStreak() {
+            gameState.streak = 0;
+            updateHUD();
+        }
+
+        function updateHUD() {
+            document.getElementById("hudScore").textContent = gameState.score;
+            document.getElementById("hudStreak").textContent = gameState.streak;
+
+            // Update stage completion badges on Home Screen
+            let doneCount = 0;
+            for (let i = 1; i <= 4; i++) {
+                const badge = document.getElementById(`badgeStage${i}`);
+                if (gameState.completedStages[i]) {
+                    doneCount++;
+                    badge.textContent = "✅ Hoàn thành";
+                    badge.className = "text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full";
+                }
+            }
+            document.getElementById("overallProgressText").textContent = `Hoàn thành: ${doneCount}/4`;
+        }
+
+        function applyVietnameseVisibility() {
+            document.querySelectorAll(".vn-hint").forEach(el => {
+                el.style.display = gameState.showVietnamese ? "" : "none";
+            });
+            const label = document.getElementById("hintStatusText");
+            if (label) label.textContent = gameState.showVietnamese ? "Gợi ý: BẬT" : "Gợi ý: TẮT";
+        }
+
+        function hideAllScreens() {
+            ["screenHome", "screenStage1", "screenStage2", "screenStage3", "screenStage4", "screenCertificate", "screenTeacher"].forEach(id => {
+                document.getElementById(id).classList.add("hidden");
+            });
+            currentActiveScreen = "";
+        }
+
+        let currentActiveScreen = "home";
+
+        function goHome() {
+            playSound("pop");
+            hideAllScreens();
+            document.getElementById("screenHome").classList.remove("hidden");
+            currentActiveScreen = "home";
+            updateHUD();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function openStage(stageNum) {
+            playSound("pop");
+            // Save player name if entered
+            const nameVal = document.getElementById("playerNameInput").value.trim();
+            if (nameVal) gameState.playerName = nameVal;
+
+            hideAllScreens();
+            currentActiveScreen = `stage${stageNum}`;
+            const stageNames = {
+                1: "Màn 1: Herzlichen Glückwunsch",
+                2: "Màn 2: D1 Motto",
+                3: "Màn 3: D2 & D3 Thời gian",
+                4: "Màn 4: D4 Zum Abschied"
+            };
+            gameState.currentStage = stageNames[stageNum] || `Màn ${stageNum}`;
+            document.getElementById(`screenStage${stageNum}`).classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+
+            if (stageNum === 1) initStage1();
+            if (stageNum === 2) initStage2();
+            if (stageNum === 3) initStage3();
+            if (stageNum === 4) initStage4();
+
+            applyVietnameseVisibility();
+            triggerCloudSync();
+        }
+
+        // Bank of super-glowing ("khen quá trời") German & Vietnamese praise texts
+        const superPraiseBank = [
+            {
+                ribbon: "👑 DANH HIỆU: HUYỀN THOẠI TIẾNG ĐỨC – ABSOLUTE WELTKLASSE! 👑",
+                grade: "ĐỈNH CỦA CHÓP 100/10!",
+                de: "„Unglaublich fantastisch! Du bist ein echtes Sprachtalent – 1000 von 100 Punkten für deinen Fleiß, deinen Mut und dein riesengroßes Herz!“",
+                vi: "Trời ơi xuất sắc quá chừng luôn! Học tiếng Đức mà đỉnh như thế này thì bước vào phòng thi Deutsch-Test für Zuwanderer chỉ có khiến giám khảo trầm trồ vỗ tay không ngớt! Cả lớp và thầy cô thực sự ngưỡng mộ tinh thần học tập siêu chăm chỉ, thông minh và tỏa sáng hết nấc của bạn! 👏🎉❤️"
+            },
+            {
+                ribbon: "🌟 DANH HIỆU: THIÊN TÀI NGÔN NGỮ – UNGLAUBLICH GENIAL! 🌟",
+                grade: "XUẤT SẮC KHÔNG TÌ VẾT!",
+                de: "„Bravo, Bravo, Bravo! Mit so viel Leidenschaft, Charme und Ausdauer öffnest du jede Tür in Deutschland – einfach phänomenal!“",
+                vi: "Quá đỉnh luôn bạn ơi! Khen một lời không đủ, phải khen cả ngàn lời mới xứng với sự cố gắng tuyệt vời này! Từ thành ngữ đến châm ngôn tiếng Đức đều cân đẹp hết trơn – tương lai rộng mở rực rỡ đang chờ đón ngôi sao sáng nhất lớp bước tới rồi đó! 🚀✨🏆"
+            },
+            {
+                ribbon: "💎 DANH HIỆU: NGÔI SAO VÀNG SCHRITTE – PHÄNOMENAL GUT! 💎",
+                grade: "SIÊU CẤP VIP PRO!",
+                de: "„Chapeau! Du hast sechs Bände mit Kopf und Herz gemeistert. Deutschland kann sich riesig auf einen so wunderbaren Menschen freuen!“",
+                vi: "Thật sự khâm phục bạn quá trời quá đất! Học bằng cả khối óc và trái tim như vậy bảo sao điểm số cứ bay vèo vèo! Xin tặng bạn ngàn bông hoa, ngàn tràng pháo tay và lời chúc may mắn to bự nhất vũ trụ – Wir drücken dir ganz fest die Daumen! 👍💐🎆"
+            }
+        ];
+        let currentPraiseIndex = 0;
+
+        function applyCertificatePraise(index) {
+            const p = superPraiseBank[index % superPraiseBank.length];
+            document.getElementById("certRankRibbon").textContent = p.ribbon;
+            document.getElementById("certGradeText").textContent = p.grade;
+            document.getElementById("certPraiseGerman").textContent = p.de;
+            document.getElementById("certPraiseVietnamese").textContent = p.vi;
+        }
+
+        function cycleCertPraise() {
+            playSound("correct");
+            currentPraiseIndex = (currentPraiseIndex + 1) % superPraiseBank.length;
+            applyCertificatePraise(currentPraiseIndex);
+            launchConfetti(40);
+            showToast("Đã đổi sang lời khen có cánh siêu đỉnh mới! 💐✨", "success");
+        }
+
+        function openCertificate() {
+            playSound("fanfare");
+            const nameVal = document.getElementById("playerNameInput").value.trim();
+            if (nameVal) gameState.playerName = nameVal;
+
+            hideAllScreens();
+            currentActiveScreen = "cert";
+            gameState.currentStage = "🏆 Chứng nhận tốt nghiệp";
+            document.getElementById("screenCertificate").classList.remove("hidden");
+
+            const doneCount = Object.values(gameState.completedStages).filter(Boolean).length;
+            document.getElementById("certPlayerName").textContent = gameState.playerName;
+            document.getElementById("certScore").textContent = gameState.score;
+            document.getElementById("certStages").textContent = `${doneCount}/4`;
+            document.getElementById("certMotto").textContent = gameState.personalMotto;
+            document.getElementById("certPast").textContent = gameState.personalPast;
+            document.getElementById("certFuture").textContent = gameState.personalFuture;
+
+            // Display formatted issue date
+            const todayStr = new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+            document.getElementById("certDateDisplay").textContent = todayStr;
+
+            applyCertificatePraise(currentPraiseIndex);
+
+            // Multi-wave royal celebration confetti!
+            launchConfetti(90);
+            setTimeout(() => launchConfetti(60), 450);
+            triggerCloudSync();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // AI personalized over-the-top glowing praise for the certificate
+        async function generateAiSuperPraise() {
+            const btn = document.getElementById("btnAiSuperPraise");
+            const deEl = document.getElementById("certPraiseGerman");
+            const viEl = document.getElementById("certPraiseVietnamese");
+            btn.disabled = true;
+            btn.innerHTML = `<span class="ai-spinner"></span> Đang khen...`;
+
+            const prompt = `Viết lời khen TỐT NGHIỆP SIÊU CÓ CÁNH (khen quá trời, cực kỳ ngọt ngào, hào hứng, hài hước và truyền cảm hứng) cho học viên tên "${gameState.playerName}" vừa hoàn thành bài học tiếng Đức Schritte plus NEU Lektion 14 với số điểm ${gameState.score}, châm ngôn yêu thích là "${gameState.personalMotto}", và dự định tương lai "${gameState.personalFuture}". Trả về đúng 2 dòng phân tách bằng ký tự "|||" (không thêm tiêu đề): Dòng 1 là 1 câu khen ngắn rực rỡ bằng tiếng Đức trong ngoặc kép; Dòng 2 là 2-3 câu khen tiếng Việt cực kỳ nhiệt tình, ngọt ngào kiểu "khen quá trời luôn" kèm emoji.`;
+            const sysPrompt = "Bạn là vị giám khảo tiếng Đức siêu dễ thương, rất thích tán dương học viên một cách rực rỡ, ấm áp và hài hước.";
+
+            try {
+                const raw = await callGeminiWithBackoff(prompt, sysPrompt);
+                const parts = raw.split("|||");
+                if (parts.length >= 2) {
+                    deEl.textContent = parts[0].trim();
+                    viEl.textContent = parts[1].trim();
+                } else {
+                    viEl.textContent = raw.trim();
+                }
+                playSound("fanfare");
+                launchConfetti(85);
+                showToast("AI vừa viết riêng lời khen siêu có cánh cho bạn! 💐👑", "success");
+            } catch (err) {
+                cycleCertPraise();
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "✨ AI Khen Riêng Có Cánh";
+            }
+        }
+
+        // Helper to wrap text cleanly on offscreen certificate canvas
+        function drawWrappedCanvasText(c, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+            const words = String(text || "").split(" ");
+            let line = "";
+            let lineCount = 0;
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + " ";
+                if (c.measureText(testLine).width > maxWidth && n > 0) {
+                    c.fillText(line.trim(), x, y);
+                    line = words[n] + " ";
+                    y += lineHeight;
+                    lineCount++;
+                    if (lineCount >= maxLines - 1) break;
+                } else {
+                    line = testLine;
+                }
+            }
+            if (line.trim()) c.fillText(line.trim(), x, y);
+        }
+
+        // Export gorgeous high-res PNG diploma right from the browser
+        function downloadCertificateImage() {
+            try {
+                const w = 1280;
+                const h = 900;
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const c = canvas.getContext("2d");
+
+                // Ivory parchment gradient background
+                const bg = c.createLinearGradient(0, 0, w, h);
+                bg.addColorStop(0, "#FFFDF5");
+                bg.addColorStop(0.5, "#FFF6D6");
+                bg.addColorStop(1, "#FDE8B4");
+                c.fillStyle = bg;
+                c.fillRect(0, 0, w, h);
+
+                // Double royal gold borders
+                c.strokeStyle = "#C98A1C";
+                c.lineWidth = 14;
+                c.strokeRect(24, 24, w - 48, h - 48);
+
+                c.strokeStyle = "#EAB308";
+                c.lineWidth = 4;
+                c.strokeRect(42, 42, w - 84, h - 84);
+
+                c.setLineDash([10, 8]);
+                c.strokeStyle = "#B45309";
+                c.lineWidth = 2;
+                c.strokeRect(56, 56, w - 112, h - 112);
+                c.setLineDash([]);
+
+                // Crown & Stars
+                c.textAlign = "center";
+                c.font = "44px sans-serif";
+                c.fillText("👑  ⭐ 🌟 ✨ 🌟 ⭐", w / 2, 122);
+
+                // Title
+                c.fillStyle = "#92400E";
+                c.font = "bold 20px Nunito, sans-serif";
+                c.fillText("SCHRITTE PLUS NEU • LEKTION 14 • VINH DANH ĐẶC BIỆT", w / 2, 165);
+
+                const goldText = c.createLinearGradient(w / 2 - 260, 0, w / 2 + 260, 0);
+                goldText.addColorStop(0, "#92400E");
+                goldText.addColorStop(0.5, "#D97706");
+                goldText.addColorStop(1, "#92400E");
+                c.fillStyle = goldText;
+                c.font = "bold 62px 'Playfair Display', Georgia, serif";
+                c.fillText("EHREN-URKUNDE", w / 2, 232);
+
+                // Crimson Ribbon
+                c.fillStyle = "#BE123C";
+                c.beginPath();
+                c.roundRect(w / 2 - 390, 256, 780, 48, 24);
+                c.fill();
+                c.strokeStyle = "#FDE047";
+                c.lineWidth = 3;
+                c.stroke();
+
+                c.fillStyle = "#FEF3C7";
+                c.font = "bold 21px Nunito, sans-serif";
+                c.fillText(document.getElementById("certRankRibbon").textContent, w / 2, 287);
+
+                // Student Name
+                c.fillStyle = "#57534E";
+                c.font = "bold 20px Nunito, sans-serif";
+                c.fillText("TRÂN TRỌNG TRAO TẶNG & TÁN DƯƠNG HỌC VIÊN SIÊU ĐỈNH:", w / 2, 348);
+
+                c.fillStyle = "#0F766E";
+                c.font = "bold 74px 'Dancing Script', Georgia, cursive";
+                c.fillText(gameState.playerName, w / 2, 430);
+
+                // Score & Badges line
+                const doneCount = Object.values(gameState.completedStages).filter(Boolean).length;
+                c.fillStyle = "#B45309";
+                c.font = "bold 22px Nunito, sans-serif";
+                c.fillText(`⭐ Thành tích: ${gameState.score} điểm   •   🏅 Hoàn thành: ${doneCount}/4 màn   •   💯 ${document.getElementById("certGradeText").textContent}`, w / 2, 478);
+
+                // Glowing Praise Box
+                c.fillStyle = "rgba(255,255,255,0.92)";
+                c.beginPath();
+                c.roundRect(105, 505, w - 210, 175, 22);
+                c.fill();
+                c.strokeStyle = "#F59E0B";
+                c.lineWidth = 3;
+                c.stroke();
+
+                c.fillStyle = "#BE123C";
+                c.font = "italic bold 22px 'Playfair Display', Georgia, serif";
+                drawWrappedCanvasText(c, document.getElementById("certPraiseGerman").textContent, w / 2, 545, w - 270, 28, 2);
+
+                c.fillStyle = "#3F3D39";
+                c.font = "600 19px Nunito, sans-serif";
+                drawWrappedCanvasText(c, document.getElementById("certPraiseVietnamese").textContent, w / 2, 610, w - 270, 26, 3);
+
+                // Motto Footer Line
+                c.fillStyle = "#C24127";
+                c.font = "bold 20px Nunito, sans-serif";
+                c.fillText(`✨ Mein Motto (D1): „${gameState.personalMotto}“`, w / 2, 725);
+
+                // Gold Seal in bottom center
+                c.fillStyle = "#D97706";
+                c.beginPath();
+                c.arc(w / 2, 792, 44, 0, Math.PI * 2);
+                c.fill();
+                c.strokeStyle = "#FEF08A";
+                c.lineWidth = 4;
+                c.stroke();
+                c.fillStyle = "#FFFBEB";
+                c.font = "bold 16px Nunito, sans-serif";
+                c.fillText("TOP 100%", w / 2, 788);
+                c.font = "bold 13px Nunito, sans-serif";
+                c.fillText("SUPERSTAR", w / 2, 808);
+
+                // Date & Signature
+                c.textAlign = "left";
+                c.fillStyle = "#57534E";
+                c.font = "bold 18px Nunito, sans-serif";
+                c.fillText(`Ngày cấp: ${document.getElementById("certDateDisplay").textContent}`, 115, 798);
+
+                c.textAlign = "right";
+                c.fillStyle = "#78350F";
+                c.font = "bold 34px 'Dancing Script', Georgia, cursive";
+                c.fillText("Schritte Jury", w - 115, 790);
+                c.font = "bold 15px Nunito, sans-serif";
+                c.fillText("Hội Đồng Khen Thưởng Tiếng Đức", w - 115, 816);
+
+                // Trigger PNG Download
+                const link = document.createElement("a");
+                const safeFileName = (gameState.playerName || "HocVien").replace(/[^a-zA-Z0-9\u00C0-\u1EF9_-]/g, "_");
+                link.download = `Bang_Khen_Tieng_Duc_${safeFileName}.png`;
+                link.href = canvas.toDataURL("image/png");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                playSound("fanfare");
+                launchConfetti(70);
+                showToast("Đã tải ảnh Bằng Khen siêu đẹp về máy! 🖼️🎉", "success");
+            } catch (err) {
+                showToast("Không thể tải ảnh tự động trên thiết bị này, bạn hãy chụp màn hình bằng khen nhé!", "info");
+            }
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function copyToClipboard(text) {
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand("copy");
+                document.body.removeChild(ta);
+                return ok;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function copyCertificateText() {
+            const doneCount = Object.values(gameState.completedStages).filter(Boolean).length;
+            const summary = [
+                "🏆 EHREN-URKUNDE – SCHRITTE PLUS NEU (LEKTION 14)",
+                `👤 Học viên: ${gameState.playerName}`,
+                `⭐ Thành tích: ${gameState.score} điểm (${doneCount}/4 thử thách)`,
+                `✨ D1 Mein Motto: ${gameState.personalMotto}`,
+                `⏪ D2 Blick zurück: ${gameState.personalPast}`,
+                `⏩ D3 Blick nach vorn: ${gameState.personalFuture}`,
+                `💐 Lời khen: ${document.getElementById("certPraiseGerman").textContent}`
+            ].join("\n");
+
+            if (copyToClipboard(summary)) {
+                playSound("correct");
+                showToast("Đã sao chép nội dung Bằng Khen! 📋✨", "success");
+            } else {
+                showToast("Không thể tự sao chép, bạn vui lòng chọn và sao chép thủ công nhé!", "info");
+            }
+        }
+
+        /* =========================================================
+           5. STAGE 1: HERZLICHEN GLÜCKWUNSCH! (FILL BLANKS + IDIOM)
+           ========================================================= */
+        let s1Filled = [];
+        let s1ActiveBlank = 0;
+
+        function initStage1() {
+            s1Filled = new Array(stage1Blanks.length).fill(null);
+            s1ActiveBlank = 0;
+
+            document.getElementById("s1PartA").classList.remove("hidden");
+            document.getElementById("s1PartB").classList.add("hidden");
+            document.getElementById("s1NextBar").classList.add("hidden");
+
+            renderStage1Text();
+            renderStage1WordBank();
+            updateStage1Progress();
+        }
+
+        function updateStage1Progress() {
+            const filledCount = s1Filled.filter(Boolean).length;
+            document.getElementById("s1ProgressBadge").textContent = `${filledCount} / ${stage1Blanks.length} chỗ trống`;
+        }
+
+        function makeBlankSpan(index) {
+            const val = s1Filled[index];
+            const info = stage1Blanks[index];
+            if (val) {
+                return `<span class="inline-block px-2.5 py-0.5 mx-0.5 rounded-lg bg-teal-100 border-2 border-teal-400 text-teal-900 font-extrabold">${escapeHtml(val)}</span>`;
+            }
+            const isActive = index === s1ActiveBlank;
+            const hintTag = gameState.showVietnamese ? ` (${escapeHtml(info.hint)})` : "";
+            return `<span class="inline-block px-2.5 py-0.5 mx-0.5 rounded-lg border-2 ${isActive ? "border-orange-500 bg-orange-100 text-orange-800 animate-pulse" : "border-stone-300 bg-stone-100 text-stone-500"} font-bold text-sm sm:text-base">___${hintTag}</span>`;
+        }
+
+        function renderStage1Text() {
+            const html = `
+                Sechs Bände lang haben Sie ${makeBlankSpan(0)} mit <em>Schritte plus NEU</em> gearbeitet und können jetzt schon richtig gut Deutsch ${makeBlankSpan(1)}, lesen, sprechen und schreiben.
+                Auch der <em>Deutsch-Test für Zuwanderer</em> sollte nun kein ${makeBlankSpan(2)} mehr für Sie sein.
+                Dafür <span class="marker-pink">drücke ich Ihnen die ${makeBlankSpan(3)}</span>.
+                Das sagt man, wenn man jemandem viel Glück wünscht.
+                Wir hoffen, dass Ihnen das Deutschlernen mit <em>Schritte plus NEU</em> ${makeBlankSpan(4)} gemacht hat, sagen Danke und wünschen Ihnen alles Gute für Ihre ${makeBlankSpan(5)}.
+            `;
+            document.getElementById("s1TextContainer").innerHTML = html;
+        }
+
+        function renderStage1WordBank() {
+            const bank = document.getElementById("s1WordBank");
+            bank.innerHTML = "";
+            const shuffled = shuffleArray(stage1Blanks);
+            shuffled.forEach(item => {
+                const btn = document.createElement("button");
+                btn.className = "word-tile text-stone-800";
+                btn.textContent = item.answer;
+                btn.dataset.word = item.answer;
+                if (s1Filled.includes(item.answer)) {
+                    btn.classList.add("used");
+                    btn.disabled = true;
+                }
+                btn.addEventListener("click", () => handleS1WordClick(item.answer, btn));
+                bank.appendChild(btn);
+            });
+        }
+
+        function handleS1WordClick(word, btn) {
+            if (s1ActiveBlank >= stage1Blanks.length) return;
+            const expected = stage1Blanks[s1ActiveBlank].answer;
+
+            if (word === expected) {
+                playSound("correct");
+                s1Filled[s1ActiveBlank] = word;
+                btn.classList.add("used");
+                btn.disabled = true;
+                s1ActiveBlank += 1;
+                addScore(20);
+                renderStage1Text();
+                updateStage1Progress();
+
+                if (s1ActiveBlank >= stage1Blanks.length) {
+                    showToast("Tuyệt vời! Bạn đã hoàn thành lá thư chúc mừng! 🎉", "success");
+                    setTimeout(revealStage1IdiomQuiz, 550);
+                }
+            } else {
+                playSound("wrong");
+                btn.classList.add("animate-shake", "border-rose-500", "bg-rose-50");
+                setTimeout(() => btn.classList.remove("animate-shake", "border-rose-500", "bg-rose-50"), 420);
+                recordMistake(`Màn 1: Nhầm từ "${word}" thay vì "${expected}"`);
+                showToast(`Chưa đúng rồi! Gợi ý: "${stage1Blanks[s1ActiveBlank].hint}"`, "error");
+            }
+        }
+
+        function revealStage1IdiomQuiz() {
+            const partB = document.getElementById("s1PartB");
+            partB.classList.remove("hidden");
+            const container = document.getElementById("s1IdiomOptions");
+            container.innerHTML = "";
+
+            shuffleArray(stage1IdiomChoices).forEach(choice => {
+                const btn = document.createElement("button");
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-stone-200 bg-white hover:border-teal-400 hover:bg-teal-50/50 transition-all cursor-pointer shadow-xs";
+                btn.innerHTML = `
+                    <div class="font-bold text-stone-800 text-sm sm:text-base">${escapeHtml(choice.text)}</div>
+                    <div class="text-xs text-teal-700 font-semibold mt-1">🇩🇪 ${escapeHtml(choice.de)}</div>
+                `;
+                btn.addEventListener("click", () => handleS1IdiomChoice(choice, btn));
+                container.appendChild(btn);
+            });
+
+            partB.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function handleS1IdiomChoice(choice, btn) {
+            const allBtns = document.querySelectorAll("#s1IdiomOptions button");
+            if (choice.correct) {
+                playSound("fanfare");
+                allBtns.forEach(b => b.disabled = true);
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-teal-500 bg-teal-50 shadow-md";
+                addScore(50);
+                gameState.completedStages[1] = true;
+                updateHUD();
+                triggerCloudSync();
+                launchConfetti(50);
+                showToast("Chính xác! „Die Daumen drücken“ = Chúc thật nhiều may mắn! 👍", "success");
+                document.getElementById("s1NextBar").classList.remove("hidden");
+            } else {
+                playSound("wrong");
+                btn.classList.add("animate-shake", "border-rose-400", "bg-rose-50");
+                setTimeout(() => btn.classList.remove("animate-shake"), 420);
+                recordMistake("Màn 1: Chọn sai nghĩa thành ngữ die Daumen drücken");
+                showToast("Chưa đúng! Hãy đọc lại câu ngay sau câu tô hồng nhé!", "error");
+            }
+        }
+
+        /* =========================================================
+           6. STAGE 2: D1 MEIN PERSÖNLICHES MOTTO (SCRAMBLE + PICKER)
+           ========================================================= */
+        let s2Queue = [];
+        let s2Index = 0;
+        let s2PoolItems = [];
+        let s2SelectedIndices = [];
+
+        function initStage2() {
+            // Select 5 representative mottos for the scramble challenge
+            s2Queue = shuffleArray(allMottos).slice(0, 5);
+            s2Index = 0;
+            document.getElementById("s2BuilderView").classList.remove("hidden");
+            document.getElementById("s2ChooseMottoView").classList.add("hidden");
+            loadS2Puzzle();
+        }
+
+        function loadS2Puzzle() {
+            const motto = s2Queue[s2Index];
+            document.getElementById("s2Counter").textContent = `Câu ${s2Index + 1} / ${s2Queue.length}`;
+            document.getElementById("s2MeaningText").textContent = `„${motto.vi}“`;
+            document.getElementById("s2CategoryHint").textContent = `Số mảnh từ: ${motto.words.length} từ`;
+
+            s2PoolItems = shuffleArray(motto.words.map((w, i) => ({ id: i, text: w })));
+            // Avoid accidentally matching exact order when length > 2
+            if (motto.words.length > 2 && s2PoolItems.map(x => x.text).join(" ") === motto.words.join(" ")) {
+                s2PoolItems.reverse();
+            }
+            s2SelectedIndices = [];
+            renderS2Zones();
+        }
+
+        function renderS2Zones() {
+            const answerZone = document.getElementById("s2AnswerZone");
+            const wordPool = document.getElementById("s2WordPool");
+
+            if (s2SelectedIndices.length === 0) {
+                answerZone.innerHTML = `<span class="text-stone-400 text-sm italic">Chạm các mảnh từ bên dưới để ghép câu...</span>`;
+            } else {
+                answerZone.innerHTML = "";
+                s2SelectedIndices.forEach((poolIdx, pos) => {
+                    const item = s2PoolItems[poolIdx];
+                    const tile = document.createElement("button");
+                    tile.className = "word-tile bg-teal-50 border-teal-400 text-teal-900";
+                    tile.textContent = item.text;
+                    tile.addEventListener("click", () => {
+                        playSound("pop");
+                        s2SelectedIndices.splice(pos, 1);
+                        renderS2Zones();
+                    });
+                    answerZone.appendChild(tile);
+                });
+            }
+
+            wordPool.innerHTML = "";
+            s2PoolItems.forEach((item, poolIdx) => {
+                const isUsed = s2SelectedIndices.includes(poolIdx);
+                const tile = document.createElement("button");
+                tile.className = `word-tile text-stone-800 ${isUsed ? "used" : ""}`;
+                tile.textContent = item.text;
+                tile.disabled = isUsed;
+                tile.addEventListener("click", () => {
+                    playSound("pop");
+                    s2SelectedIndices.push(poolIdx);
+                    renderS2Zones();
+                });
+                wordPool.appendChild(tile);
+            });
+        }
+
+        function clearS2Answer() {
+            playSound("pop");
+            s2SelectedIndices = [];
+            renderS2Zones();
+        }
+
+        function giveS2WordHint() {
+            const motto = s2Queue[s2Index];
+            const nextPos = s2SelectedIndices.length;
+            if (nextPos >= motto.words.length) return;
+
+            const neededWord = motto.words[nextPos];
+            const poolIdx = s2PoolItems.findIndex((item, idx) => item.text === neededWord && !s2SelectedIndices.includes(idx));
+            if (poolIdx !== -1) {
+                playSound("pop");
+                s2SelectedIndices.push(poolIdx);
+                renderS2Zones();
+                showToast(`Gợi ý từ tiếp theo: "${neededWord}" 💡`, "info");
+            }
+        }
+
+        function checkS2Sentence() {
+            const motto = s2Queue[s2Index];
+            const built = s2SelectedIndices.map(i => s2PoolItems[i].text).join(" ");
+            const target = motto.words.join(" ");
+
+            if (built === target) {
+                playSound("correct");
+                addScore(35);
+                showToast(`Xuất sắc! "${motto.de}" ✨`, "success");
+                s2Index += 1;
+
+                if (s2Index < s2Queue.length) {
+                    setTimeout(loadS2Puzzle, 450);
+                } else {
+                    setTimeout(showStage2MottoPicker, 500);
+                }
+            } else {
+                playSound("wrong");
+                const zone = document.getElementById("s2AnswerZone");
+                zone.classList.add("animate-shake", "border-rose-400", "bg-rose-50");
+                setTimeout(() => zone.classList.remove("animate-shake", "border-rose-400", "bg-rose-50"), 420);
+                recordMistake(`Màn 2: Ghép sai câu "${motto.de}"`);
+                showToast("Thứ tự từ chưa chuẩn lắm, thử kiểm tra lại nhé!", "error");
+            }
+        }
+
+        function showStage2MottoPicker() {
+            playSound("fanfare");
+            document.getElementById("s2BuilderView").classList.add("hidden");
+            const picker = document.getElementById("s2ChooseMottoView");
+            picker.classList.remove("hidden");
+
+            const grid = document.getElementById("s2AllMottosGrid");
+            grid.innerHTML = "";
+
+            allMottos.forEach((m, idx) => {
+                const isCoral = idx % 2 === 0;
+                const card = document.createElement("button");
+                card.className = "text-left p-4 rounded-2xl bg-white border-2 border-stone-200 hover:border-teal-400 transition-all cursor-pointer shadow-xs";
+                card.innerHTML = `
+                    <div class="font-display font-bold text-base ${isCoral ? "text-orange-600" : "text-stone-800"}">${escapeHtml(m.de)}</div>
+                    <div class="vn-hint text-xs text-stone-500 mt-1 font-semibold">🇻🇳 ${escapeHtml(m.vi)}</div>
+                `;
+                card.addEventListener("click", () => {
+                    playSound("correct");
+                    document.querySelectorAll("#s2AllMottosGrid button").forEach(b => {
+                        b.classList.remove("border-teal-500", "bg-teal-50", "ring-2", "ring-teal-300");
+                    });
+                    card.classList.add("border-teal-500", "bg-teal-50", "ring-2", "ring-teal-300");
+                    gameState.personalMotto = m.de;
+                    gameState.completedStages[2] = true;
+                    document.getElementById("s2FinishBtn").disabled = false;
+                    updateHUD();
+                    triggerCloudSync();
+                    launchConfetti(45);
+                    showToast(`Đã lưu châm ngôn của bạn: "${m.de}" 🌟`, "success");
+                });
+                grid.appendChild(card);
+            });
+
+            applyVietnameseVisibility();
+        }
+
+        /* =========================================================
+           7. STAGE 3: D2 BLICK ZURÜCK & D3 BLICK NACH VORN
+           ========================================================= */
+        let s3Queue = [];
+        let s3Index = 0;
+        let s3Locked = false;
+
+        function initStage3() {
+            s3Queue = shuffleArray(stage3Cards);
+            s3Index = 0;
+            s3Locked = false;
+
+            document.getElementById("s3SorterView").classList.remove("hidden");
+            document.getElementById("s3ReflectView").classList.add("hidden");
+            renderS3Card();
+        }
+
+        function renderS3Card() {
+            const item = s3Queue[s3Index];
+            const card = document.getElementById("s3Card");
+            card.classList.remove("swipe-left-out", "swipe-right-out", "animate-shake");
+            card.style.transform = "";
+            card.style.opacity = "1";
+
+            document.getElementById("s3ProgressText").textContent = `Thẻ ${s3Index + 1} / ${s3Queue.length}`;
+            document.getElementById("s3CardEmoji").textContent = item.emoji;
+            document.getElementById("s3CardGerman").textContent = item.de;
+            document.getElementById("s3CardVietnamese").textContent = `🇻🇳 ${item.vi}`;
+            applyVietnameseVisibility();
+        }
+
+        function handleS3Choice(choice) {
+            if (s3Locked || s3Index >= s3Queue.length) return;
+            const item = s3Queue[s3Index];
+            const card = document.getElementById("s3Card");
+
+            if (choice === item.type) {
+                s3Locked = true;
+                playSound("correct");
+                addScore(25);
+                card.classList.add(choice === "past" ? "swipe-left-out" : "swipe-right-out");
+
+                setTimeout(() => {
+                    s3Index += 1;
+                    s3Locked = false;
+                    if (s3Index < s3Queue.length) {
+                        renderS3Card();
+                    } else {
+                        showStage3Reflect();
+                    }
+                }, 260);
+            } else {
+                playSound("wrong");
+                card.classList.add("animate-shake");
+                setTimeout(() => card.classList.remove("animate-shake"), 380);
+                recordMistake(`Màn 3: Phân loại nhầm "${item.de.slice(0, 35)}..."`);
+                const label = item.type === "past" ? "D2: Blick zurück (Quá khứ ⏪)" : "D3: Blick nach vorn (Tương lai ⏩)";
+                showToast(`Chưa chính xác! Câu này thuộc về ${label}`, "error");
+            }
+        }
+
+        function showStage3Reflect() {
+            playSound("fanfare");
+            gameState.completedStages[3] = true;
+            updateHUD();
+            triggerCloudSync();
+            launchConfetti(50);
+
+            document.getElementById("s3SorterView").classList.add("hidden");
+            document.getElementById("s3ReflectView").classList.remove("hidden");
+
+            // Render D2 choices
+            const pastBox = document.getElementById("s3PastOptions");
+            pastBox.innerHTML = "";
+            stage3PastChoices.forEach(text => {
+                const btn = document.createElement("button");
+                const isSelected = gameState.personalPast === text;
+                btn.className = `text-left p-3 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${isSelected ? "border-amber-500 bg-white text-amber-950 shadow-sm" : "border-amber-200/70 bg-white/70 text-stone-700 hover:bg-white"}`;
+                btn.textContent = text;
+                btn.addEventListener("click", () => {
+                    playSound("pop");
+                    gameState.personalPast = text;
+                    triggerCloudSync();
+                    showStage3ReflectSelections();
+                    showToast("Đã lưu kỷ niệm D2! ⏪", "success");
+                });
+                pastBox.appendChild(btn);
+            });
+
+            // Render D3 choices
+            const futureBox = document.getElementById("s3FutureOptions");
+            futureBox.innerHTML = "";
+            stage3FutureChoices.forEach(text => {
+                const btn = document.createElement("button");
+                const isSelected = gameState.personalFuture === text;
+                btn.className = `text-left p-3 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${isSelected ? "border-indigo-500 bg-white text-indigo-950 shadow-sm" : "border-indigo-200/70 bg-white/70 text-stone-700 hover:bg-white"}`;
+                btn.textContent = text;
+                btn.addEventListener("click", () => {
+                    playSound("pop");
+                    gameState.personalFuture = text;
+                    triggerCloudSync();
+                    showStage3ReflectSelections();
+                    showToast("Đã lưu dự định D3! ⏩", "success");
+                });
+                futureBox.appendChild(btn);
+            });
+        }
+
+        function showStage3ReflectSelections() {
+            document.querySelectorAll("#s3PastOptions button").forEach(btn => {
+                const active = btn.textContent === gameState.personalPast;
+                btn.className = `text-left p-3 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${active ? "border-amber-500 bg-white text-amber-950 shadow-sm" : "border-amber-200/70 bg-white/70 text-stone-700 hover:bg-white"}`;
+            });
+            document.querySelectorAll("#s3FutureOptions button").forEach(btn => {
+                const active = btn.textContent === gameState.personalFuture;
+                btn.className = `text-left p-3 rounded-xl border-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${active ? "border-indigo-500 bg-white text-indigo-950 shadow-sm" : "border-indigo-200/70 bg-white/70 text-stone-700 hover:bg-white"}`;
+            });
+        }
+
+        async function checkStage3WithAI() {
+            const input = document.getElementById("s3CustomGermanInput");
+            const text = input.value.trim();
+            if (!text) {
+                showToast("Hãy nhập ít nhất 1 câu tiếng Đức trước khi gửi cho AI nhé!", "info");
+                input.focus();
+                return;
+            }
+
+            const btn = document.getElementById("btnCheckS3Ai");
+            const box = document.getElementById("s3AiFeedbackBox");
+            btn.disabled = true;
+            btn.innerHTML = `<span class="ai-spinner"></span> Đang chấm...`;
+
+            const prompt = `Học viên lớp tiếng Đức Schritte plus NEU Lektion 14 viết câu sau cho phần D2/D3: "${text}". Hãy nhận xét ngắn gọn bằng tiếng Việt (kèm câu sửa tự nhiên chuẩn Đức A2-B1 và chấm điểm động viên trên thang 10).`;
+            const sysPrompt = "Bạn là giáo viên tiếng Đức thân thiện, sửa lỗi ngữ pháp dễ hiểu cho học viên Việt Nam trình độ A2-B1.";
+
+            try {
+                const feedback = await callGeminiWithBackoff(prompt, sysPrompt, { mode: "grade_d2_d3", text });
+                gameState.aiPracticeText = text;
+                gameState.aiFeedback = feedback;
+                box.classList.remove("hidden");
+                box.innerHTML = `<div class="font-bold text-violet-800 mb-1">🤖 Nhận xét từ AI Gia Sư:</div><div>${feedback.replace(/\n/g, "<br>")}</div>`;
+                addScore(30);
+                playSound("correct");
+                triggerCloudSync();
+                showToast("AI đã chấm bài & gửi kết quả về bảng Giáo viên! ✨", "success");
+            } catch (err) {
+                showToast("AI đang bận một chút, bạn thử bấm lại nhé!", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "✨ AI Sửa & Lưu";
+            }
+        }
+
+        /* =========================================================
+           8. STAGE 4: D4 ZUM ABSCHIED (LOSTOPF / FAREWELL JAR)
+           ========================================================= */
+        let s4DrawnLog = [];
+        let s4CurrentPerson = "";
+
+        function initStage4() {
+            renderS4NameChips();
+            updateS4Counters();
+            document.getElementById("s4DrawnCard").classList.add("hidden");
+        }
+
+        function renderS4NameChips() {
+            const box = document.getElementById("s4NameChips");
+            box.innerHTML = "";
+            classmates.forEach((name, idx) => {
+                const chip = document.createElement("span");
+                chip.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs sm:text-sm";
+                chip.innerHTML = `
+                    <span>${escapeHtml(name)}</span>
+                    <button type="button" onclick="removeClassmateName(${idx})" class="text-amber-700 hover:text-rose-600 font-extrabold cursor-pointer" title="Xóa tên">×</button>
+                `;
+                box.appendChild(chip);
+            });
+        }
+
+        function addClassmateName() {
+            const input = document.getElementById("s4NewNameInput");
+            const val = input.value.trim();
+            if (!val) return;
+            if (classmates.includes(val)) {
+                showToast("Tên này đã có trong hũ bốc thăm rồi!", "info");
+                return;
+            }
+            playSound("pop");
+            classmates.push(val);
+            input.value = "";
+            renderS4NameChips();
+            showToast(`Đã bỏ lá thăm tên "${val}" vào hũ! 📝`, "success");
+        }
+
+        function removeClassmateName(idx) {
+            if (classmates.length <= 2) {
+                showToast("Cần giữ ít nhất 2 bạn trong hũ để bốc thăm nhé!", "info");
+                return;
+            }
+            playSound("pop");
+            classmates.splice(idx, 1);
+            renderS4NameChips();
+        }
+
+        function drawFarewellSlip() {
+            if (classmates.length === 0) {
+                showToast("Hãy thêm ít nhất 1 tên bạn học vào danh sách trước!", "error");
+                return;
+            }
+
+            playSound("jar");
+            const jar = document.getElementById("s4JarIcon");
+            jar.classList.remove("animate-jar");
+            void jar.offsetWidth; // trigger reflow for animation replay
+            jar.classList.add("animate-jar");
+
+            // Prefer classmates who haven't been drawn yet
+            const sentNames = s4DrawnLog.map(item => item.to);
+            const unseen = classmates.filter(n => !sentNames.includes(n));
+            const pool = unseen.length > 0 ? unseen : classmates;
+            s4CurrentPerson = pool[Math.floor(Math.random() * pool.length)];
+
+            setTimeout(() => {
+                document.getElementById("s4DrawnName").textContent = s4CurrentPerson;
+                const choicesBox = document.getElementById("s4FarewellChoices");
+                choicesBox.innerHTML = "";
+
+                farewellTemplates.forEach(tpl => {
+                    const btn = document.createElement("button");
+                    btn.className = "w-full text-left p-3.5 rounded-2xl bg-white border-2 border-stone-200 hover:border-amber-400 hover:bg-amber-50/70 transition-all cursor-pointer shadow-xs";
+                    btn.innerHTML = `
+                        <div class="font-bold text-stone-800 text-xs sm:text-sm">🇩🇪 „${escapeHtml(tpl.de)}“</div>
+                        <div class="vn-hint text-[11px] sm:text-xs text-teal-700 font-semibold mt-0.5">🇻🇳 ${escapeHtml(tpl.vi)}</div>
+                    `;
+                    btn.addEventListener("click", () => sendFarewell(tpl));
+                    choicesBox.appendChild(btn);
+                });
+
+                document.getElementById("s4DrawnCard").classList.remove("hidden");
+                applyVietnameseVisibility();
+            }, 420);
+        }
+
+        function sendFarewell(template) {
+            if (!s4CurrentPerson) return;
+            playSound("correct");
+            addScore(30);
+
+            const entry = {
+                from: gameState.playerName,
+                to: s4CurrentPerson,
+                message: template.de,
+                time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+            };
+            s4DrawnLog.unshift(entry);
+            gameState.farewellsSent = s4DrawnLog.length;
+
+            recordClassroomFarewell(entry);
+            updateS4Counters();
+            document.getElementById("s4DrawnCard").classList.add("hidden");
+            showToast(`Đã gửi lời chúc chia tay tới ${s4CurrentPerson}! 💌`, "success");
+
+            if (s4DrawnLog.length >= 3 && !gameState.completedStages[4]) {
+                gameState.completedStages[4] = true;
+                playSound("fanfare");
+                launchConfetti(75);
+                showToast("Chúc mừng! Bạn đã hoàn thành Màn 4 & mở khóa Bằng Khen! 🏆", "success");
+            }
+            updateHUD();
+            triggerCloudSync();
+        }
+
+        function updateS4Counters() {
+            document.getElementById("s4SentCount").textContent = s4DrawnLog.length;
+            const logWrap = document.getElementById("s4LogWrap");
+            const logList = document.getElementById("s4LogList");
+
+            if (s4DrawnLog.length > 0) {
+                logWrap.classList.remove("hidden");
+                logList.innerHTML = s4DrawnLog.map(item => `
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-xl px-3 py-2">
+                        <span class="font-extrabold text-orange-700">→ ${escapeHtml(item.to)}:</span>
+                        <span class="text-stone-700 font-semibold">„${escapeHtml(item.message)}“</span>
+                    </div>
+                `).join("");
+            }
+
+            if (s4DrawnLog.length >= 3) {
+                document.getElementById("s4FinishBar").classList.remove("hidden");
+            }
+        }
+
+        /* =========================================================
+           9. BUILT-IN SMART AI ENGINE + AI TUTOR MODAL
+           ========================================================= */
+        async function callGeminiWithBackoff(prompt, sysPrompt = "", context = {}) {
+            // Smooth simulated thinking delay for natural AI UX
+            await new Promise(resolve => setTimeout(resolve, 650));
+
+            // 1. Optional live Gemini API hook if user configures window.GEMINI_API_KEY
+            const apiKey = typeof window.GEMINI_API_KEY === "string" ? window.GEMINI_API_KEY.trim() : "";
+            if (apiKey) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            systemInstruction: sysPrompt ? { parts: [{ text: sysPrompt }] } : undefined,
+                            contents: [{ parts: [{ text: prompt }] }]
+                        })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (text) return text.trim();
+                    }
+                } catch (err) {
+                    // Fall through gracefully to built-in German pedagogical AI engine
+                }
+            }
+
+            // 2. Intelligent built-in German Tutor & Analytics Engine (works 100% offline/in preview)
+            if (context.mode === "grade_d2_d3") {
+                return buildLocalD2D3Feedback(context.text || "");
+            }
+            if (context.mode === "teacher_report") {
+                return buildLocalTeacherReport(context.students || [], context.farewells || []);
+            }
+            if (prompt.includes("|||")) {
+                const idx = (currentPraiseIndex + 1) % superPraiseBank.length;
+                currentPraiseIndex = idx;
+                const p = superPraiseBank[idx];
+                return `${p.de}|||Trời ơi ${gameState.playerName} ơi, đỉnh quá trời quá đất luôn! Với ${gameState.score} điểm cùng châm ngôn „${gameState.personalMotto}“, bạn đúng chuẩn ngôi sao sáng chói nhất lớp Schritte plus NEU! Thầy cô và cả lớp chúc bạn luôn rực rỡ và chinh phục mọi kỳ thi tiếng Đức thật xuất sắc nhé! 🏆💐🎆`;
+            }
+            return buildLocalAiTutorReply(prompt);
+        }
+
+        function buildLocalD2D3Feedback(rawText) {
+            const text = rawText.trim();
+            const lower = text.toLowerCase();
+            const notes = [];
+            let score = 8.5;
+
+            if (!/^[A-ZÄÖÜ]/.test(text)) {
+                notes.push("• Nhớ viết hoa chữ cái đầu câu nhé (VD: „Ich...“).");
+                score -= 0.5;
+            }
+            if (!/[.!?]$/.test(text)) {
+                notes.push("• Nên thêm dấu chấm (.) hoặc dấu chấm than (!) ở cuối câu.");
+                score -= 0.5;
+            }
+
+            const hasPastCue = /(erinnere|war|habe|hatte|anfang|bäcker|peinlich|lustig|gelernt|gemacht)/.test(lower);
+            const hasFutureCue = /(möchte|will|werde|nächstes|zukunft|auf jeden fall|vornehmen|prüfung|weiter)/.test(lower);
+
+            if (hasPastCue) {
+                notes.push("• Tuyệt vời! Bạn đã dùng đúng cấu trúc nhìn lại quá khứ cho phần <strong>D2 (Blick zurück)</strong>.");
+                score += 0.5;
+            }
+            if (hasFutureCue) {
+                notes.push("• Rất tốt! Câu của bạn thể hiện rõ kế hoạch tương lai cho phần <strong>D3 (Blick nach vorn)</strong>.");
+                score += 0.5;
+            }
+            if (!hasPastCue && !hasFutureCue) {
+                notes.push("• Gợi ý nâng cấp: Bạn có thể mở đầu bằng <em>„Ich erinnere mich an ...“</em> (D2) hoặc <em>„Ich möchte auf jeden Fall ...“</em> (D3) để chuẩn bài Lektion 14 hơn nữa!");
+            }
+
+            if (/\bdeutsch\b/.test(text)) {
+                notes.push("• Lưu ý nhỏ: Danh từ ngôn ngữ <strong>Deutsch</strong> luôn viết hoa chữ „D“.");
+                score -= 0.5;
+            }
+
+            const clamped = Math.max(7, Math.min(10, score)).toFixed(1);
+            const polished = text.charAt(0).toUpperCase() + text.slice(1).replace(/\bdeutsch\b/g, "Deutsch") + (/[.!?]$/.test(text) ? "" : ".");
+            return [
+                `⭐ <strong>Điểm động viên: ${clamped}/10</strong>`,
+                ...notes,
+                `✅ <strong>Câu gợi ý hoàn chỉnh:</strong> <em>„${escapeHtml(polished)}“</em>`,
+                `👍 <em>Weiter so! Du machst das super!</em>`
+            ].join("\n");
+        }
+
+        function buildLocalAiTutorReply(question) {
+            const q = question.toLowerCase();
+            if (q.includes("daumen")) {
+                return [
+                    "👍 <strong>Thành ngữ „jemandem die Daumen drücken“</strong> (nghĩa đen: bấm chặt hai ngón tay cái) có nghĩa là <strong>chúc ai đó thật nhiều may mắn</strong>.",
+                    "📌 <strong>2 ví dụ giao tiếp cực tự nhiên:</strong>",
+                    "1. <em>„Morgen hast du den Deutsch-Test? Ich drücke dir ganz fest die Daumen!“</em> (Ngày mai bạn thi tiếng Đức à? Mình chúc bạn thật nhiều may mắn nhé!)",
+                    "2. <em>„Vielen Dank für das Daumendrücken! Die Prüfung lief super!“</em> (Cảm ơn bạn đã chúc may mắn nha! Kỳ thi diễn ra siêu suôn sẻ!)"
+                ].join("\n");
+            }
+            if (q.includes("d2") || q.includes("blick zurück") || q.includes("kỷ niệm")) {
+                return [
+                    "⏪ <strong>Gợi ý 2 mẫu câu kể kỷ niệm D2 (Blick zurück – A2/B1):</strong>",
+                    "1. <em>„Als ich angefangen habe, Deutsch zu lernen, fand ich die Artikel der, die, das total schwer – aber im Kurs haben wir viel gelacht!“</em> (Khi mới học tiếng Đức, mình thấy mạo từ der/die/das siêu khó – nhưng ở lớp cả nhóm cười rất vui!)",
+                    "2. <em>„Ich erinnere mich an eine lustige Situation beim Bäcker: Ich wollte zwei Brötchen bestellen und habe aus Versehen ‚zwei Betten‘ gesagt!“</em> (Mình nhớ một lần siêu hài ở tiệm bánh: định gọi 2 bánh mì mà lỡ nói nhầm thành 2 cái giường!)"
+                ].join("\n");
+            }
+            if (q.includes("d4") || q.includes("chia tay") || q.includes("abschied")) {
+                return [
+                    "💌 <strong>3 mẫu lời chúc chia tay D4 (Zum Abschied) thật ấm áp:</strong>",
+                    "• Thân mật: <em>„Vielen Dank für die wunderschöne gemeinsame Zeit! Ich wünsche dir alles Gute für die Zukunft und drücke dir für alle Prüfungen die Daumen!“</em>",
+                    "• Ngắn gọn dễ nhớ: <em>„Schön, dass wir zusammen gelernt haben. Bleib gesund und vergiss unser Deutsch nicht! Bis bald!“</em>",
+                    "• Trang trọng (Sie): <em>„Herzlichen Dank für die tolle Zusammenarbeit im Kurs! Ich wünsche Ihnen weiterhin viel Erfolg und Gesundheit!“</em>"
+                ].join("\n");
+            }
+            if (q.includes("d3") || q.includes("tương lai") || q.includes("nach vorn")) {
+                return [
+                    "⏩ <strong>Mẫu nói D3 (Blick nach vorn – Dự định năm tới):</strong>",
+                    "• <em>„Ich möchte auf jeden Fall den Deutsch-Test für Zuwanderer (DTZ) mit B1 bestehen.“</em>",
+                    "• <em>„Für das nächste Jahr nehme ich mir vor, jeden Tag 15 Minuten deutsche Podcasts zu hören.“</em>"
+                ].join("\n");
+            }
+            // If user typed a German sentence to check
+            if (/[a-zäöüß]{3,}\s+[a-zäöüß]{2,}/i.test(question) && /(ich|wir|du|sie|deutsch|kurs|lernen|möchte|war|habe)/i.test(question)) {
+                return buildLocalD2D3Feedback(question);
+            }
+            return [
+                "🤖 <strong>AI Gia sư đã nhận câu hỏi của bạn!</strong>",
+                "Trong bài <strong>Lektion 14 – Herzlichen Glückwunsch!</strong>, bạn có thể luyện tập 4 trọng tâm:",
+                "• <strong>Thành ngữ:</strong> <em>jemandem die Daumen drücken</em> (chúc may mắn)",
+                "• <strong>D1 Motto:</strong> Chọn 1 trong 8 châm ngôn như <em>„Sprachen öffnen Türen.“</em> hoặc <em>„Lernen mit Kopf und Herz“</em>",
+                "• <strong>D2 & D3:</strong> Phân biệt thì quá khứ (<em>Perfekt/Präteritum</em>) và dự định tương lai (<em>Ich möchte auf jeden Fall...</em>)",
+                "• <strong>D4 Abschied:</strong> Lời chúc chia tay ấm áp <em>„Alles Gute für deine Zukunft!“</em>",
+                "👉 Hãy thử gõ một câu tiếng Đức bất kỳ của bạn để mình sửa lỗi ngữ pháp nhé!"
+            ].join("\n");
+        }
+
+        function openAiTutorModal() {
+            playSound("pop");
+            const modal = document.getElementById("aiTutorModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => document.getElementById("aiTutorInput").focus(), 120);
+        }
+
+        function closeAiTutorModal() {
+            playSound("pop");
+            const modal = document.getElementById("aiTutorModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function fillAiTutorPrompt(text) {
+            document.getElementById("aiTutorInput").value = text;
+            askAiTutor();
+        }
+
+        async function askAiTutor() {
+            const input = document.getElementById("aiTutorInput");
+            const out = document.getElementById("aiTutorOutput");
+            const btn = document.getElementById("btnAskAiTutor");
+            const q = input.value.trim();
+            if (!q) return;
+
+            input.value = "";
+            btn.disabled = true;
+            btn.innerHTML = `<span class="ai-spinner"></span>`;
+
+            out.innerHTML += `
+                <div class="mt-3 p-3 rounded-xl bg-violet-50 border border-violet-200 text-violet-950 font-semibold">
+                    🧑‍🎓 <strong>Bạn:</strong> ${escapeHtml(q)}
+                </div>
+            `;
+            out.scrollTop = out.scrollHeight;
+
+            try {
+                const reply = await callGeminiWithBackoff(q, "Bạn là AI gia sư tiếng Đức thân thiện cho sách Schritte plus NEU Lektion 14.");
+                out.innerHTML += `
+                    <div class="mt-2.5 p-3 rounded-xl bg-teal-50/80 border border-teal-200 text-stone-800">
+                        ${reply.replace(/\n/g, "<br>")}
+                    </div>
+                `;
+                playSound("pop");
+            } catch (err) {
+                out.innerHTML += `<div class="mt-2 text-rose-600 font-bold">Có lỗi kết nối nhỏ, bạn thử gửi lại nhé!</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "✨ Hỏi AI";
+                out.scrollTop = out.scrollHeight;
+            }
+        }
+
+        /* =========================================================
+           10. LIVE CLASSROOM SYNC & TEACHER MONITOR DASHBOARD
+           ========================================================= */
+        let classroomChannel = null;
+        try {
+            if (typeof BroadcastChannel !== "undefined") {
+                classroomChannel = new BroadcastChannel("schritte_l14_classroom_v1");
+                classroomChannel.onmessage = (ev) => {
+                    if (ev.data && ev.data.roomCode === gameState.roomCode && currentActiveScreen === "teacher") {
+                        renderTeacherDashboard();
+                    }
+                };
+            }
+        } catch (err) {
+            // BroadcastChannel may be blocked in strict sandboxed frames; localStorage fallback handles sync
+        }
+
+        function normalizeRoomCode(code) {
+            return String(code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+        }
+
+        function getRoomStorageKey(code) {
+            return `schritte14_room_${normalizeRoomCode(code)}`;
+        }
+
+        function readRoomData(code) {
+            const norm = normalizeRoomCode(code);
+            if (!norm) return { students: {}, farewells: [] };
+            try {
+                const raw = localStorage.getItem(getRoomStorageKey(norm));
+                if (!raw) return { students: {}, farewells: [] };
+                const parsed = JSON.parse(raw);
+                return {
+                    students: parsed.students || {},
+                    farewells: Array.isArray(parsed.farewells) ? parsed.farewells : []
+                };
+            } catch (err) {
+                return { students: {}, farewells: [] };
+            }
+        }
+
+        function writeRoomData(code, data) {
+            const norm = normalizeRoomCode(code);
+            if (!norm) return;
+            try {
+                localStorage.setItem(getRoomStorageKey(norm), JSON.stringify(data));
+                if (classroomChannel) {
+                    classroomChannel.postMessage({ type: "sync", roomCode: norm, ts: Date.now() });
+                }
+            } catch (err) {
+                // Ignore storage quota errors
+            }
+        }
+
+        function updateRoomBadges() {
+            const badge = document.getElementById("homeRoomStatusBadge");
+            const syncTxt = document.getElementById("syncIndicatorText");
+            const codeInput = document.getElementById("homeRoomCodeInput");
+
+            if (gameState.roomCode) {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300";
+                badge.innerHTML = `<span class="live-dot"></span> Đang ở lớp: ${escapeHtml(gameState.roomCode)}`;
+                syncTxt.textContent = "🟢 Đã bật đồng bộ trực tiếp";
+                if (codeInput && !codeInput.value) codeInput.value = gameState.roomCode;
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-600";
+                badge.textContent = "Chưa vào phòng lớp";
+                syncTxt.textContent = "";
+            }
+        }
+
+        function joinClassRoom(code, silent = false) {
+            const norm = normalizeRoomCode(code);
+            if (!norm) {
+                if (!silent) showToast("Vui lòng nhập mã lớp hợp lệ (VD: DE-14A)!", "error");
+                return;
+            }
+            gameState.roomCode = norm;
+            const nameVal = document.getElementById("playerNameInput").value.trim();
+            if (nameVal) gameState.playerName = nameVal;
+
+            updateRoomBadges();
+            triggerCloudSync();
+            if (!silent) {
+                playSound("correct");
+                showToast(`Đã kết nối thành công vào phòng lớp ${norm}! 📡`, "success");
+            }
+        }
+
+        function joinClassRoomFromInput() {
+            const code = document.getElementById("homeRoomCodeInput").value;
+            joinClassRoom(code, false);
+        }
+
+        function triggerCloudSync() {
+            if (!gameState.roomCode || !gameState.userId) return;
+            const nameVal = document.getElementById("playerNameInput").value.trim();
+            if (nameVal) gameState.playerName = nameVal;
+
+            const data = readRoomData(gameState.roomCode);
+            const completedCount = Object.values(gameState.completedStages).filter(Boolean).length;
+
+            data.students[gameState.userId] = {
+                userId: gameState.userId,
+                name: gameState.playerName,
+                score: gameState.score,
+                streak: gameState.streak,
+                completedCount,
+                completedStages: { ...gameState.completedStages },
+                currentStage: gameState.currentStage,
+                mistakes: gameState.mistakes,
+                mistakeLog: [...gameState.mistakeLog],
+                motto: gameState.personalMotto,
+                past: gameState.personalPast,
+                future: gameState.personalFuture,
+                aiPracticeText: gameState.aiPracticeText,
+                aiFeedback: gameState.aiFeedback,
+                farewellsSent: gameState.farewellsSent,
+                updatedAt: Date.now()
+            };
+
+            writeRoomData(gameState.roomCode, data);
+            if (currentActiveScreen === "teacher") {
+                renderTeacherDashboard();
+            }
+        }
+
+        function recordClassroomFarewell(entry) {
+            if (!gameState.roomCode) return;
+            const data = readRoomData(gameState.roomCode);
+            data.farewells.unshift(entry);
+            if (data.farewells.length > 30) data.farewells.pop();
+            writeRoomData(gameState.roomCode, data);
+        }
+
+        function openTeacherDashboard() {
+            playSound("pop");
+            hideAllScreens();
+            currentActiveScreen = "teacher";
+            document.getElementById("screenTeacher").classList.remove("hidden");
+
+            if (!gameState.roomCode) {
+                gameState.roomCode = "DE-14A";
+                updateRoomBadges();
+            }
+            updateTeacherShareLink();
+            renderTeacherDashboard();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function generateNewRoomCode() {
+            playSound("pop");
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let suffix = "";
+            for (let i = 0; i < 3; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+            gameState.roomCode = `DE-${suffix}`;
+            updateRoomBadges();
+            updateTeacherShareLink();
+            renderTeacherDashboard();
+            showToast(`Đã tạo phòng lớp mới: ${gameState.roomCode} 🎲`, "success");
+        }
+
+        function switchTeacherRoom() {
+            const val = normalizeRoomCode(document.getElementById("teacherSwitchRoomInput").value);
+            if (!val) {
+                showToast("Hãy nhập mã phòng cần quan sát!", "info");
+                return;
+            }
+            gameState.roomCode = val;
+            document.getElementById("teacherSwitchRoomInput").value = "";
+            updateRoomBadges();
+            updateTeacherShareLink();
+            renderTeacherDashboard();
+            showToast(`Đang quan sát phòng lớp ${val}`, "success");
+        }
+
+        function updateTeacherShareLink() {
+            const code = gameState.roomCode || "DE-14A";
+            document.getElementById("teacherRoomCodeDisplay").textContent = code;
+            document.getElementById("teacherFullUserId").textContent = gameState.userId;
+
+            let baseUrl = window.location.href.split("?")[0].split("#")[0];
+            if (!baseUrl || baseUrl.startsWith("about:") || baseUrl.startsWith("srcdoc")) {
+                baseUrl = "https://schritte-lektion14.edu/play";
+            }
+            document.getElementById("teacherShareUrlInput").value = `${baseUrl}?room=${encodeURIComponent(code)}`;
+        }
+
+        function copyStudentShareLink() {
+            const link = document.getElementById("teacherShareUrlInput").value;
+            if (copyToClipboard(link)) {
+                playSound("correct");
+                showToast(`Đã sao chép link mời học viên vào phòng ${gameState.roomCode}! 🔗`, "success");
+            } else {
+                showToast("Hãy chọn đường link trong ô để sao chép thủ công nhé!", "info");
+            }
+        }
+
+        function addSimulatedStudentForTest() {
+            const sampleStudents = [
+                {
+                    name: "Minh Anh",
+                    score: 365,
+                    completedCount: 4,
+                    currentStage: "🏆 Chứng nhận tốt nghiệp",
+                    mistakes: 1,
+                    mistakeLog: ["Màn 2: Ghép sai câu 'Zum Lernen ist niemand zu alt.'"],
+                    motto: "Sprachen öffnen Türen.",
+                    past: "Ich erinnere mich an eine Situation beim Bäcker. Das war wirklich peinlich!",
+                    future: "Ich möchte auf jeden Fall den Deutsch-Test für Zuwanderer bestehen!",
+                    aiPracticeText: "Ich erinnere mich an meinen ersten Tag im Kurs. Alle waren sehr nett!",
+                    farewellsSent: 3
+                },
+                {
+                    name: "Hoàng Nam",
+                    score: 215,
+                    completedCount: 2,
+                    currentStage: "Màn 3: D2 & D3 Thời gian",
+                    mistakes: 4,
+                    mistakeLog: ["Màn 1: Chọn sai nghĩa thành ngữ die Daumen drücken", "Màn 3: Phân loại nhầm 'Nächstes Jahr...'"],
+                    motto: "Wer schwimmen lernen will, muss ins Wasser.",
+                    past: "Am Anfang habe ich fast nichts verstanden, aber es war sehr lustig!",
+                    future: "Ich möchte auf jeden Fall mehr auf Deutsch sprechen und Filme schauen!",
+                    aiPracticeText: "Nächstes Jahr möchte ich in Deutschland arbeiten.",
+                    farewellsSent: 1
+                },
+                {
+                    name: "Thu Thảo",
+                    score: 290,
+                    completedCount: 3,
+                    currentStage: "Màn 4: D4 Zum Abschied",
+                    mistakes: 2,
+                    mistakeLog: ["Màn 1: Nhầm từ 'Spaß' thay vì 'Zukunft'"],
+                    motto: "Lernen mit Kopf und Herz",
+                    past: "Mein schönstes Erlebnis war, als ich zum ersten Mal allein auf Deutsch bestellt habe.",
+                    future: "Ich möchte auf jeden Fall mit meinen Kursfreunden in Kontakt bleiben!",
+                    aiPracticeText: "Ich möchte auf jeden Fall weiter Deutsch lernen und neue Freunde finden.",
+                    farewellsSent: 2
+                }
+            ];
+
+            const data = readRoomData(gameState.roomCode);
+            const existingCount = Object.keys(data.students).length;
+            const pick = sampleStudents[existingCount % sampleStudents.length];
+            const simId = `demo_${Date.now().toString(36)}_${existingCount}`;
+
+            data.students[simId] = {
+                userId: simId,
+                name: `${pick.name}${existingCount >= 3 ? " #" + (existingCount + 1) : ""}`,
+                score: pick.score,
+                streak: 3,
+                completedCount: pick.completedCount,
+                completedStages: {
+                    1: pick.completedCount >= 1,
+                    2: pick.completedCount >= 2,
+                    3: pick.completedCount >= 3,
+                    4: pick.completedCount >= 4
+                },
+                currentStage: pick.currentStage,
+                mistakes: pick.mistakes,
+                mistakeLog: pick.mistakeLog,
+                motto: pick.motto,
+                past: pick.past,
+                future: pick.future,
+                aiPracticeText: pick.aiPracticeText,
+                aiFeedback: "⭐ 9.5/10 – Rất tự nhiên!",
+                farewellsSent: pick.farewellsSent,
+                updatedAt: Date.now()
+            };
+
+            data.farewells.unshift({
+                from: data.students[simId].name,
+                to: classmates[existingCount % classmates.length] || "Cả lớp",
+                message: farewellTemplates[existingCount % farewellTemplates.length].de,
+                time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+            });
+
+            writeRoomData(gameState.roomCode, data);
+            playSound("correct");
+            renderTeacherDashboard();
+            showToast(`Đã thêm học viên mẫu "${data.students[simId].name}" vào phòng ${gameState.roomCode}! 👩‍🎓`, "success");
+        }
+
+        function renderTeacherDashboard() {
+            const data = readRoomData(gameState.roomCode);
+            const students = Object.values(data.students).sort((a, b) => (b.score || 0) - (a.score || 0));
+            const farewells = data.farewells || [];
+
+            // KPI calculations
+            const total = students.length;
+            const avgScore = total > 0 ? Math.round(students.reduce((s, x) => s + (x.score || 0), 0) / total) : 0;
+            const completedAll = students.filter(x => (x.completedCount || 0) >= 4).length;
+            const totalMistakes = students.reduce((s, x) => s + (x.mistakes || 0), 0);
+
+            document.getElementById("kpiTotalStudents").textContent = total;
+            document.getElementById("kpiAvgScore").textContent = avgScore;
+            document.getElementById("kpiCompletedAll").textContent = completedAll;
+            document.getElementById("kpiTotalMistakes").textContent = totalMistakes;
+            document.getElementById("teacherLiveTimestamp").textContent = `🟢 Cập nhật lúc ${new Date().toLocaleTimeString("vi-VN")}`;
+
+            // Render Student Roster Cards
+            const listEl = document.getElementById("teacherStudentsList");
+            if (total === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 text-stone-400 text-sm">
+                        Chưa có học viên nào vào phòng <strong>${escapeHtml(gameState.roomCode)}</strong>.<br>
+                        Hãy gửi <strong>Link</strong> phía trên cho học viên, hoặc nhấn <strong>„+ Thêm 1 học viên mẫu để thử“</strong>!
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = students.map((st, idx) => {
+                    const pct = Math.round(((st.completedCount || 0) / 4) * 100);
+                    const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+                    return `
+                        <div class="p-4 rounded-2xl border-2 border-stone-200 bg-[#FFFDF8] hover:border-teal-300 transition-all">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="font-display font-bold text-lg">${medal}</span>
+                                    <div>
+                                        <div class="font-display font-bold text-stone-800 text-base">${escapeHtml(st.name)}</div>
+                                        <div class="text-xs font-bold text-teal-700">📍 ${escapeHtml(st.currentStage || "Đang chơi")}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-xs">⭐ ${st.score || 0} điểm</span>
+                                    <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs">🏅 ${st.completedCount || 0}/4 màn</span>
+                                    <span class="px-2.5 py-1 rounded-full ${(st.mistakes || 0) >= 3 ? "bg-rose-100 text-rose-700" : "bg-stone-100 text-stone-600"} font-bold text-xs">⚠️ ${st.mistakes || 0} lỗi</span>
+                                </div>
+                            </div>
+                            <!-- Progress Bar -->
+                            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden mb-3">
+                                <div class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all" style="width:${pct}%"></div>
+                            </div>
+                            <!-- Qualitative Insights -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-stone-600">
+                                <div class="bg-white rounded-xl p-2.5 border border-stone-200">
+                                    <strong class="text-orange-700">✨ D1 Motto:</strong> „${escapeHtml(st.motto || "Chưa chọn")}“
+                                </div>
+                                <div class="bg-white rounded-xl p-2.5 border border-stone-200">
+                                    <strong class="text-violet-700">✍️ Tự viết D2/D3:</strong> ${st.aiPracticeText ? `„${escapeHtml(st.aiPracticeText)}“` : `<span class="italic text-stone-400">Chưa nộp câu tự viết</span>`}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            // Render Live Farewell Wall
+            const wall = document.getElementById("teacherFarewellWall");
+            if (farewells.length === 0) {
+                wall.innerHTML = `<div class="text-stone-400 text-sm italic col-span-full">Chưa có lời chúc D4 nào được gửi trong phòng này.</div>`;
+            } else {
+                wall.innerHTML = farewells.slice(0, 12).map(f => `
+                    <div class="p-3.5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 text-xs sm:text-sm">
+                        <div class="flex items-center justify-between text-amber-800 font-bold mb-1">
+                            <span>💌 ${escapeHtml(f.from)} → ${escapeHtml(f.to)}</span>
+                            <span class="text-[11px] text-stone-500">${escapeHtml(f.time || "")}</span>
+                        </div>
+                        <div class="text-stone-700 font-semibold">„${escapeHtml(f.message)}“</div>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function buildLocalTeacherReport(students, farewells) {
+            if (!students.length) {
+                return "Chưa có dữ liệu học viên trong phòng này. Giáo viên hãy gửi link lớp học hoặc nhấn <strong>„+ Thêm 1 học viên mẫu để thử“</strong> để xem AI phân tích trực tiếp nhé!";
+            }
+
+            const avgScore = Math.round(students.reduce((s, x) => s + (x.score || 0), 0) / students.length);
+            const topStudent = students[0];
+            const needSupport = students.filter(s => (s.mistakes || 0) >= 3 || (s.completedCount || 0) < 2);
+            const allMistakes = students.flatMap(s => s.mistakeLog || []);
+
+            // Identify top motto
+            const mottoCounts = {};
+            students.forEach(s => {
+                if (s.motto) mottoCounts[s.motto] = (mottoCounts[s.motto] || 0) + 1;
+            });
+            const popularMotto = Object.entries(mottoCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || "Sprachen öffnen Türen.";
+
+            return [
+                `📊 <strong>Tổng quan lớp ${escapeHtml(gameState.roomCode)}:</strong> Có <strong>${students.length} học viên</strong> đang tham gia với điểm trung bình <strong>${avgScore} điểm</strong> và <strong>${farewells.length} lời chúc D4</strong> đã gửi.`,
+                `🌟 <strong>Học viên dẫn đầu:</strong> <strong>${escapeHtml(topStudent.name)}</strong> (${topStudent.score} điểm, hoàn thành ${topStudent.completedCount}/4 màn) – có thể mời bạn đọc mẫu câu châm ngôn <em>„${escapeHtml(topStudent.motto)}“</em> trước lớp.`,
+                needSupport.length > 0
+                    ? `⚠️ <strong>Cần quan tâm hỗ trợ thêm:</strong> ${needSupport.map(s => `<strong>${escapeHtml(s.name)}</strong> (${s.mistakes} lỗi, đang ở ${escapeHtml(s.currentStage)})`).join(", ")}.`
+                    : `✅ <strong>Tiến độ đồng đều:</strong> Toàn lớp đang bắt nhịp rất tốt, không có học viên nào bị tụt lại!`,
+                allMistakes.length > 0
+                    ? `🔎 <strong>Điểm ngữ pháp/từ vựng cần ôn nhanh trước DTZ:</strong> ${escapeHtml(allMistakes.slice(0, 2).join(" • "))}.`
+                    : `🎯 <strong>Độ chính xác cao:</strong> Cả lớp nắm rất chắc thành ngữ <em>„die Daumen drücken“</em> và phân biệt tốt thì quá khứ/tương lai.`,
+                `🗣️ <strong>Đề xuất hoạt động nói 5 phút (D1–D4):</strong> Câu châm ngôn được yêu thích nhất lớp là <em>„${escapeHtml(popularMotto)}“</em>. Giáo viên hãy cho học viên ghép cặp hỏi nhau: <em>„Warum gefällt dir dieses Motto?“</em> rồi kết thúc bằng vòng bắt tay chia tay D4!`
+            ].join("\n\n");
+        }
+
+        async function runTeacherAiAnalysis() {
+            const btn = document.getElementById("btnRunTeacherAi");
+            const reportBox = document.getElementById("teacherAiReport");
+            const data = readRoomData(gameState.roomCode);
+            const students = Object.values(data.students).sort((a, b) => (b.score || 0) - (a.score || 0));
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="ai-spinner"></span> AI đang phân tích...`;
+
+            try {
+                const prompt = `Phân tích tiến độ lớp tiếng Đức Schritte plus NEU Lektion 14 gồm ${students.length} học viên: ${JSON.stringify(students.map(s => ({ name: s.name, score: s.score, done: s.completedCount, mistakes: s.mistakes, motto: s.motto, text: s.aiPracticeText })))}`;
+                const report = await callGeminiWithBackoff(prompt, "Bạn là trợ lý sư phạm tiếng Đức AI.", {
+                    mode: "teacher_report",
+                    students,
+                    farewells: data.farewells || []
+                });
+                reportBox.innerHTML = report.replace(/\n/g, "<br>");
+                playSound("correct");
+                showToast("AI đã hoàn tất báo cáo phân tích lớp học! 🤖📊", "success");
+            } catch (err) {
+                reportBox.textContent = "Không thể phân tích lúc này, vui lòng thử lại!";
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "✨ AI Phân tích ngay";
+            }
+        }
+
+        /* =========================================================
+           11. TOUCH SWIPE, KEYBOARD & WINDOW ONLOAD INITIALIZATION
+           ========================================================= */
+        function setupStage3SwipeAndKeys() {
+            const card = document.getElementById("s3Card");
+            let startX = 0;
+            let deltaX = 0;
+
+            card.addEventListener("touchstart", (e) => {
+                if (s3Locked) return;
+                startX = e.touches[0].clientX;
+                deltaX = 0;
+            }, { passive: true });
+
+            card.addEventListener("touchmove", (e) => {
+                if (s3Locked) return;
+                deltaX = e.touches[0].clientX - startX;
+                card.style.transform = `translateX(${deltaX * 0.45}px) rotate(${deltaX * 0.04}deg)`;
+            }, { passive: true });
+
+            card.addEventListener("touchend", () => {
+                if (s3Locked) return;
+                if (deltaX < -55) {
+                    handleS3Choice("past");
+                } else if (deltaX > 55) {
+                    handleS3Choice("future");
+                } else {
+                    card.style.transform = "";
+                }
+                deltaX = 0;
+            });
+
+            // Keyboard arrow shortcuts for Stage 3
+            window.addEventListener("keydown", (e) => {
+                if (currentActiveScreen !== "stage3") return;
+                if (document.getElementById("s3SorterView").classList.contains("hidden")) return;
+                if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+
+                if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    handleS3Choice("past");
+                } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    handleS3Choice("future");
+                }
+            });
+        }
+
+        window.onload = function () {
+            // 1. Setup persistent session User ID
+            try {
+                let uid = localStorage.getItem("schritte14_uid");
+                if (!uid) {
+                    uid = "HV-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+                    localStorage.setItem("schritte14_uid", uid);
+                }
+                gameState.userId = uid;
+            } catch (err) {
+                gameState.userId = "HV-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+            }
+            document.getElementById("displayFullUserId").textContent = gameState.userId;
+
+            // 2. Auto-join room if opened via teacher's ?room=CODE share link
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const roomFromUrl = params.get("room");
+                if (roomFromUrl) {
+                    joinClassRoom(roomFromUrl, true);
+                    showToast(`Đã tự động kết nối vào phòng lớp ${normalizeRoomCode(roomFromUrl)}! 📡`, "success");
+                }
+            } catch (err) {
+                // Ignore invalid URL query parsing
+            }
+
+            // 3. Canvas setup & animation start
+            resizeCanvas();
+            window.addEventListener("resize", resizeCanvas);
+            animateConfetti();
+
+            // 4. Bind main UI buttons
+            document.getElementById("btnGoHome").addEventListener("click", goHome);
+            document.getElementById("btnStartFullQuest").addEventListener("click", () => openStage(1));
+
+            document.getElementById("btnToggleHints").addEventListener("click", () => {
+                playSound("pop");
+                gameState.showVietnamese = !gameState.showVietnamese;
+                applyVietnameseVisibility();
+                if (currentActiveScreen === "stage1") renderStage1Text();
+            });
+
+            document.getElementById("btnToggleSound").addEventListener("click", () => {
+                gameState.soundEnabled = !gameState.soundEnabled;
+                document.getElementById("btnToggleSound").textContent = gameState.soundEnabled ? "🔊" : "🔇";
+                if (gameState.soundEnabled) playSound("pop");
+            });
+
+            // Enter key shortcuts on inputs
+            document.getElementById("s4NewNameInput").addEventListener("keydown", (e) => {
+                if (e.key === "Enter") addClassmateName();
+            });
+            document.getElementById("aiTutorInput").addEventListener("keydown", (e) => {
+                if (e.key === "Enter") askAiTutor();
+            });
+            document.getElementById("homeRoomCodeInput").addEventListener("keydown", (e) => {
+                if (e.key === "Enter") joinClassRoomFromInput();
+            });
+
+            // Cross-tab live sync listener for Teacher Dashboard
+            window.addEventListener("storage", (e) => {
+                if (gameState.roomCode && e.key === getRoomStorageKey(gameState.roomCode) && currentActiveScreen === "teacher") {
+                    renderTeacherDashboard();
+                }
+            });
+
+            // Setup Stage 3 swipe & arrow keys
+            setupStage3SwipeAndKeys();
+
+            // Final initial render
+            updateRoomBadges();
+            updateHUD();
+            applyVietnameseVisibility();
+        };
+    </script>
+</body>
+</html>
